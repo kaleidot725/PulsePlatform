@@ -52,7 +52,9 @@ public fun KoScope.assertPulseModuleConventions(layout: PulseModuleLayout = Puls
     assertDomainIsSplitIntoItsPackages(layout)
     assertDataIsSplitIntoItsPackages(layout)
     assertDataLocalDoesNotUseHttpClients(layout)
+    assertDataLocalDoesNotUseJavaProperties(layout)
     assertDataServicesAreApiServices(layout)
+    assertApiServicesInjectHttpClient(layout)
     assertHttpClientsUseKtor()
     assertDesignSystemIsSplitByKind(layout)
     assertAppsAndFeaturesBelongToAProduct(layout)
@@ -274,6 +276,21 @@ public fun KoScope.assertDataLocalDoesNotUseHttpClients(layout: PulseModuleLayou
 }
 
 /**
+ * Files in the data layer's `local` package do not use `java.util.Properties`.
+ *
+ * Mixing `java.util.Properties` with DataStore splits local persistence across two incompatible mechanisms and ties
+ * storage to the JVM. Use DataStore consistently for local preferences and caches.
+ */
+public fun KoScope.assertDataLocalDoesNotUseJavaProperties(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+    files
+        .filter { it.layerIn(layout) == ModuleLayer.Data && it.hasPackage("..local..") }
+        .assertTrue(
+            testName = "local data sources do not use java.util.Properties",
+            additionalMessage = "Use DataStore instead of `java.util.Properties` for local persistence.",
+        ) { file -> file.imports.none { it.name == "java.util.Properties" || it.name == "java.util.*" } }
+}
+
+/**
  * Every file in the data layer's `service` package declares an `*ApiService` class.
  *
  * Keeping remote API clients in `service` with a consistent `*ApiService` suffix separates transport concerns from
@@ -286,6 +303,21 @@ public fun KoScope.assertDataServicesAreApiServices(layout: PulseModuleLayout = 
             testName = "service files in the data layer declare an ApiService",
             additionalMessage = "Name remote service classes `*ApiService` under the `service` package.",
         ) { file -> file.classes().any { it.name.endsWith("ApiService") } }
+}
+
+/**
+ * `*ApiService` classes receive their Ktor `HttpClient` through constructor injection rather than constructing one.
+ *
+ * Creating a new `HttpClient(...)` inside each service duplicates connection pools, bypasses shared timeouts and
+ * logging configuration, and leaks resources when the app closes. Provide a shared `HttpClient` from DI instead.
+ */
+public fun KoScope.assertApiServicesInjectHttpClient(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+    files
+        .filter { it.layerIn(layout) == ModuleLayer.Data && it.hasPackage("..service..") }
+        .assertTrue(
+            testName = "ApiService classes inject HttpClient rather than constructing it",
+            additionalMessage = "Inject a shared `HttpClient` from DI instead of calling `HttpClient(...)` inside the service.",
+        ) { file -> !file.text.contains("HttpClient(") }
 }
 
 /**
