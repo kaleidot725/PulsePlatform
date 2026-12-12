@@ -44,6 +44,7 @@ public fun KoScope.assertPulseDomainConventions() {
     assertHttpClientsUseKtor()
     assertRepositoriesExposeFlowsOrStateFlows()
     assertRepositoriesReturnResultsFromOneShotCalls()
+    assertRepositoriesUseTypedErrors()
     assertUseCasesLiveInTheUseCasePackage()
     assertUseCasesDoMoreThanOneLine()
 }
@@ -123,6 +124,19 @@ public fun KoScope.assertRepositoriesReturnResultsFromOneShotCalls() {
         testName = "repositories return results from one-shot calls",
         additionalMessage = "Return `com.github.michaelbull.result.Result<V, E>`, or a `Flow` to keep following.",
     ) { repository -> repository.publicFunctions().all { it.returnsFlowOrResult() } }
+}
+
+/**
+ * A repository's `Result<V, E>` uses a domain error type rather than `String`, `Throwable` or `Exception`.
+ *
+ * Returning `Result<V, String>` or `Result<V, Throwable>` forces callers to match error messages by text or fall back
+ * to catch-all branches. Define a `sealed interface` or `sealed class` for the failures a caller can handle.
+ */
+public fun KoScope.assertRepositoriesUseTypedErrors() {
+    pulseRepositories().assertTrue(
+        testName = "repositories use typed domain errors in Result",
+        additionalMessage = "Replace raw `String` or `Throwable` errors in `Result<V, E>` with a domain error type.",
+    ) { repository -> repository.publicFunctions().all { it.usesTypedResultError() } }
 }
 
 /** A use case lives in a `usecase` package, apart from the entities and the repository interfaces. */
@@ -241,6 +255,38 @@ private val KoTypeDeclaration.baseName: String
             .substringAfterLast('.')
             .trim()
 
+private fun KoFunctionDeclaration.usesTypedResultError(): Boolean {
+    val type = returnType ?: return true
+    if (type.baseName != "Result" || !type.isKotlinResult(containingFile)) return true
+    val errorType = type.secondTypeArgumentBaseName() ?: return true
+    return errorType !in untypedErrorTypes
+}
+
+private fun KoTypeDeclaration.secondTypeArgumentBaseName(): String? {
+    val start = text.indexOf('<')
+    val end = text.lastIndexOf('>')
+    if (start < 0 || end <= start) return null
+    val args = text.substring(start + 1, end)
+    var depth = 0
+    var comma = -1
+    for (i in args.indices) {
+        when (args[i]) {
+            '<' -> depth++
+            '>' -> depth--
+            ',' -> if (depth == 0) comma = i
+        }
+    }
+    if (comma < 0) return null
+    return args
+        .substring(comma + 1)
+        .substringBefore('<')
+        .removeSuffix("?")
+        .substringAfterLast('.')
+        .trim()
+}
+
 private val followableTypes = setOf("Flow", "StateFlow")
+
+private val untypedErrorTypes = setOf("String", "Throwable", "Exception", "RuntimeException", "Error", "Any")
 
 private const val KOTLIN_RESULT_PACKAGE = "com.github.michaelbull.result"

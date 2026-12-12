@@ -124,6 +124,17 @@ class PulseDomainConventionsTest {
         assertMentions(failure, "JavaHttpDirectRepository")
     }
 
+    /**
+     * Raw `String` or `Throwable` errors in `Result<V, E>` hide the failure cases from the type system; domain error
+     * types let callers handle each failure exhaustively.
+     */
+    @Test
+    fun `reports a repository returning untyped errors in Result`() {
+        val failure = failureOf(scope("violating-errors")) { assertRepositoriesUseTypedErrors() }
+
+        assertMentions(failure, "StringErrorRepository", "ThrowableErrorRepository")
+    }
+
     private fun failureOf(
         scope: KoScope,
         assertion: KoScope.() -> Unit,

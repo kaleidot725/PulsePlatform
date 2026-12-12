@@ -160,10 +160,22 @@ class PulseModuleConventionsTest {
         assertReports("HttpLocalSource") { assertDataLocalDoesNotUseHttpClients() }
     }
 
+    /** Mixing `java.util.Properties` with DataStore splits local persistence across two mechanisms. */
+    @Test
+    fun `reports a local data source that uses java util Properties`() {
+        assertReports("PropertiesLocalSource") { assertDataLocalDoesNotUseJavaProperties() }
+    }
+
     /** Every file under the data layer's `service` package exposes an `*ApiService` so remote clients are easy to find. */
     @Test
     fun `reports a service file in the data layer that does not declare an ApiService`() {
         assertReports("MisnamedClient") { assertDataServicesAreApiServices() }
+    }
+
+    /** Constructing `HttpClient(...)` inside an `*ApiService` duplicates pools and bypasses shared DI lifecycle. */
+    @Test
+    fun `reports an ApiService that constructs HttpClient instead of injecting it`() {
+        assertReports("SelfConstructingApiService") { assertApiServicesInjectHttpClient() }
     }
 
     /** `java.net.http` is JVM-only; remote services use Ktor so HTTP handling stays consistent across targets. */
