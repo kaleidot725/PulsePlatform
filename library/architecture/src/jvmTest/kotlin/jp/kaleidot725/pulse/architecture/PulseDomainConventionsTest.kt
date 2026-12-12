@@ -94,6 +94,17 @@ class PulseDomainConventionsTest {
         assertMentions(failure, "PlainValueRepository", "StdlibResultRepository", "UntypedRepository")
     }
 
+    /**
+     * Grouping several repositories into one file mixes unrelated boundaries together, and a file whose name does not
+     * match the repository inside it makes the contract harder to locate.
+     */
+    @Test
+    fun `reports a repository that shares a file or does not match its file name`() {
+        val failure = failureOf(scope("violating-files")) { assertRepositoriesLiveInTheirOwnFile() }
+
+        assertMentions(failure, "OrderRepository", "BillingRepository", "InventoryRepository")
+    }
+
     private fun failureOf(
         scope: KoScope,
         assertion: KoScope.() -> Unit,
