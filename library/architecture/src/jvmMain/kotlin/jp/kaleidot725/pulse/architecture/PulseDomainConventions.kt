@@ -40,6 +40,8 @@ import com.lemonappdev.konsist.api.verify.assertTrue
  */
 public fun KoScope.assertPulseDomainConventions() {
     assertRepositoriesLiveInTheirOwnFile()
+    assertRepositoriesDoNotUseHttpClients()
+    assertHttpClientsUseKtor()
     assertRepositoriesExposeFlowsOrStateFlows()
     assertRepositoriesReturnResultsFromOneShotCalls()
     assertUseCasesLiveInTheUseCasePackage()
@@ -62,6 +64,35 @@ public fun KoScope.assertRepositoriesLiveInTheirOwnFile() {
         perFile[repository.containingFile.path].orEmpty().size == 1 &&
             repository.containingFile.name == repository.declarationName
     }
+}
+
+/**
+ * Repository implementations do not import HTTP client libraries directly.
+ *
+ * A repository coordinates local stores and remote services; embedding `java.net.http`, Ktor, OkHttp or Retrofit calls
+ * directly inside a repository couples business coordination to transport details. Move HTTP calls into a `*ApiService`
+ * class in the data layer's `service` package and inject it into the repository.
+ */
+public fun KoScope.assertRepositoriesDoNotUseHttpClients() {
+    pulseRepositoryClasses().assertTrue(
+        testName = "repositories do not import HTTP clients directly",
+        additionalMessage = "Delegate HTTP calls to a `*ApiService` class in the data layer's `service` package instead.",
+    ) { repository ->
+        repository.containingFile.imports.none { import -> httpClientPackages.any { import.name.startsWith(it) } }
+    }
+}
+
+/**
+ * HTTP communication uses Ktor rather than `java.net.http`.
+ *
+ * `java.net.http` is JVM-only and splits networking behavior across platforms. Use Ktor (`io.ktor.client.*`) inside a
+ * `*ApiService` class so HTTP handling stays consistent and multiplatform-ready.
+ */
+public fun KoScope.assertHttpClientsUseKtor() {
+    files.assertTrue(
+        testName = "HTTP clients use Ktor rather than java.net.http",
+        additionalMessage = "Replace `java.net.http.*` with Ktor (`io.ktor.client.*`) inside a `*ApiService` class.",
+    ) { file -> file.imports.none { it.name.startsWith("java.net.http.") } }
 }
 
 /**
@@ -127,6 +158,9 @@ public fun KoScope.pulseRepositoryClasses(): List<KoClassDeclaration> = classes(
 
 /** Every interface whose name ends with `Repository`. */
 public fun KoScope.pulseRepositoryInterfaces(): List<KoInterfaceDeclaration> = interfaces().withNameEndingWith("Repository")
+
+internal val httpClientPackages: List<String> =
+    listOf("java.net.http.", "io.ktor.client.", "okhttp3.", "retrofit2.")
 
 private val KoVisibilityModifierProvider.isPublic: Boolean
     get() = !hasPrivateModifier && !hasProtectedModifier && !hasInternalModifier

@@ -13,7 +13,7 @@ import com.lemonappdev.konsist.api.verify.assertTrue
  * | `app` | the application, which wires everything together |
  * | `feature/<name>` | one feature's host, contents, sections, components and ViewModels |
  * | `core/domain` | the entities (`model`), the repository interfaces (`repository`) and any use cases (`usecase`) |
- * | `core/data` | the repository implementations (`repository`), their data sources (`local`) and what those store (`model`) |
+ * | `core/data` | the repository implementations (`repository`), their local stores (`local`), their remote API services (`service`) and what those store (`model`) |
  * | `core/designsystem` | the theme and the building blocks every screen is drawn with, one package per kind (`button`, `theme`), knowing nothing of the domain |
  * | `core/ui` | composables shared between features that draw the domain's entities |
  * | any other `core/<name>` | support, such as `core/common` or `core/testing` |
@@ -51,6 +51,9 @@ public fun KoScope.assertPulseModuleConventions(layout: PulseModuleLayout = Puls
     assertDomainIsFrameworkFree(layout)
     assertDomainIsSplitIntoItsPackages(layout)
     assertDataIsSplitIntoItsPackages(layout)
+    assertDataLocalDoesNotUseHttpClients(layout)
+    assertDataServicesAreApiServices(layout)
+    assertHttpClientsUseKtor()
     assertDesignSystemIsSplitByKind(layout)
     assertAppsAndFeaturesBelongToAProduct(layout)
     assertProductsDoNotDependOnEachOther(layout)
@@ -240,19 +243,49 @@ public fun KoScope.assertDomainIsSplitIntoItsPackages(layout: PulseModuleLayout 
 }
 
 /**
- * Every file in the data layer sits in a `repository`, `local` or `model` package.
+ * Every file in the data layer sits in a `repository`, `local`, `service` or `model` package.
  *
- * `repository` holds the implementations of the domain's interfaces, `local` the data sources they read and write, and
- * `model` the shapes those sources store, which stay out of the domain. A data source only persists — it reads, writes
- * and removes — and the repository decides how a value changes, such as adding one to a count.
+ * `repository` holds the implementations of the domain's interfaces, `local` the local persistence stores such as
+ * DataStore or SharedPreferences, `service` the remote `*ApiService` classes, and `model` the shapes those sources
+ * store, which stay out of the domain. A data source only persists or transfers — it reads, writes and removes — and
+ * the repository decides how a value changes.
  */
 public fun KoScope.assertDataIsSplitIntoItsPackages(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
     assertLayerPackages(
         layout = layout,
         layer = ModuleLayer.Data,
         packages = dataPackages,
-        testName = "the data layer is split into repository, local and model packages",
+        testName = "the data layer is split into repository, local, service and model packages",
     )
+}
+
+/**
+ * Files in the data layer's `local` package do not import HTTP clients.
+ *
+ * `local` is for on-device storage such as DataStore or SharedPreferences; remote HTTP calls belong in `service`.
+ */
+public fun KoScope.assertDataLocalDoesNotUseHttpClients(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+    files
+        .filter { it.layerIn(layout) == ModuleLayer.Data && it.hasPackage("..local..") }
+        .assertTrue(
+            testName = "local data sources do not import HTTP clients",
+            additionalMessage = "Move HTTP communication into a `*ApiService` class under the `service` package.",
+        ) { file -> file.imports.none { import -> httpClientPackages.any { import.name.startsWith(it) } } }
+}
+
+/**
+ * Every file in the data layer's `service` package declares an `*ApiService` class.
+ *
+ * Keeping remote API clients in `service` with a consistent `*ApiService` suffix separates transport concerns from
+ * repository orchestration and local persistence.
+ */
+public fun KoScope.assertDataServicesAreApiServices(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+    files
+        .filter { it.layerIn(layout) == ModuleLayer.Data && it.hasPackage("..service..") }
+        .assertTrue(
+            testName = "service files in the data layer declare an ApiService",
+            additionalMessage = "Name remote service classes `*ApiService` under the `service` package.",
+        ) { file -> file.classes().any { it.name.endsWith("ApiService") } }
 }
 
 /**
@@ -297,7 +330,7 @@ private data class LaidOutModule(
 
 private val domainPackages = listOf("model", "repository", "usecase")
 
-private val dataPackages = listOf("repository", "local", "model")
+private val dataPackages = listOf("repository", "local", "service", "model")
 
 /** Package names that say a declaration is a building block, which everything in a design system is, and not which. */
 private val catchAllPackages = listOf("component", "components", "widget", "widgets", "composable", "composables", "common")

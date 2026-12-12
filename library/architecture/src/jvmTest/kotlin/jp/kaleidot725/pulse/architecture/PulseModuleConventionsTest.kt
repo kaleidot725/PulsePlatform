@@ -150,8 +150,26 @@ class PulseModuleConventionsTest {
 
     /** A class left at the root of the data layer cannot be told apart from a repository or a data source. */
     @Test
-    fun `reports a data file outside the repository, local and model packages`() {
+    fun `reports a data file outside the repository, local, service and model packages`() {
         assertReports("UnsortedCache") { assertDataIsSplitIntoItsPackages() }
+    }
+
+    /** Local data sources persist to the device; importing an HTTP client there mixes remote transport into local storage. */
+    @Test
+    fun `reports a local data source that imports an HTTP client`() {
+        assertReports("HttpLocalSource") { assertDataLocalDoesNotUseHttpClients() }
+    }
+
+    /** Every file under the data layer's `service` package exposes an `*ApiService` so remote clients are easy to find. */
+    @Test
+    fun `reports a service file in the data layer that does not declare an ApiService`() {
+        assertReports("MisnamedClient") { assertDataServicesAreApiServices() }
+    }
+
+    /** `java.net.http` is JVM-only; remote services use Ktor so HTTP handling stays consistent across targets. */
+    @Test
+    fun `reports a file that imports java net http`() {
+        assertReports("JavaHttpApiService") { assertHttpClientsUseKtor() }
     }
 
     /**
