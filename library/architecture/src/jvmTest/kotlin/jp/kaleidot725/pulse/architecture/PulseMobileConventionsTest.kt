@@ -101,6 +101,13 @@ class PulseMobileConventionsTest {
         assertMessageMentions(failure, "StrayLabels")
     }
 
+    /** Ad-hoc command or bridge files at a mobile feature root bypass `PulseAction` and `PulseEvent`. */
+    @Test
+    fun `reports a non-role file at a mobile feature root`() {
+        val failure = assertFailsWith<KoAssertionFailedException> { violating("stray").assertMobileFeatureRootsHoldOnlyRoleFiles() }
+        assertMessageMentions(failure, "StrayMobileCommand")
+    }
+
     private fun assertMessageMentions(
         failure: KoAssertionFailedException,
         name: String,

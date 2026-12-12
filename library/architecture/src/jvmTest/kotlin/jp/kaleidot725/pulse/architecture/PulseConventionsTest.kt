@@ -162,6 +162,24 @@ class PulseConventionsTest {
     }
 
     /**
+     * Ad-hoc commands or bridges placed at a feature root or inside a `content` package bypass MVI contracts, so only
+     * role files are allowed in those packages.
+     */
+    @Test
+    fun `reports a non-role file at a feature root or inside a content package`() {
+        val rootFailure = assertFailsWith<KoAssertionFailedException> { violatingViews.assertFeatureRootsHoldOnlyRoleFiles() }
+        assertMessageMentions(rootFailure, "StrayCommand")
+
+        val contentFailure =
+            assertFailsWith<KoAssertionFailedException> {
+                violatingViews
+                    .slice { it.name !in setOf("StrayCommand", "MisnamedScreen", "StrayViewModel") }
+                    .assertFeatureRootsHoldOnlyRoleFiles()
+            }
+        assertMessageMentions(contentFailure, "StrayBridge")
+    }
+
+    /**
      * The check [assertFeaturePackagesHaveARole] replaces still reports a stray composable for a project that calls it,
      * and only the composable: a helper beside it is the newer check's to catch.
      */

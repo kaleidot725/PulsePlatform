@@ -60,6 +60,7 @@ public fun KoScope.assertPulseMviConventions() {
     assertViewModelsLiveInContents()
     assertContainersLiveAtTheFeatureRoot()
     assertHostsComposeContents()
+    assertFeatureRootsHoldOnlyRoleFiles()
     assertFeaturePackagesHaveARole()
     assertContentsBindAViewModel()
     assertSectionsAndComponentsArePure()
@@ -213,6 +214,31 @@ public fun KoScope.assertHostsComposeContents() {
         testName = "hosts compose contents instead of binding a ViewModel",
         additionalMessage = "Move the `PulseContent` call into a composable under a `content` package.",
     ) { !it.text.contains("PulseContent(") }
+}
+
+/**
+ * A feature root holds only `…Host`, `…Container`, `…Contracts` or `…Route` files, and a `content` package holds only
+ * `…Content`, `…ViewModel` or `…Contracts` files.
+ *
+ * Ad-hoc command types, event buses or bridges placed at a feature root or inside a content package bypass
+ * `PulseAction`, `PulseBroadcast` and `PulseUnicast`. Keep feature communication inside the MVI contracts, or move
+ * cross-cutting wiring outside the feature.
+ */
+public fun KoScope.assertFeatureRootsHoldOnlyRoleFiles() {
+    val roots = pulseFeatureRoots()
+    files
+        .filter { !it.isGenerated && it.packagee?.name in roots }
+        .assertTrue(
+            testName = "feature roots hold only Host, Container, Contracts or Route files",
+            additionalMessage = "Keep communication in `…Contracts` or move non-MVI files out of the feature root.",
+        ) { file -> featureRootSuffixes.any { file.name.endsWith(it) } }
+
+    files
+        .filter { !it.isGenerated && it.isContent }
+        .assertTrue(
+            testName = "content packages hold only Content, ViewModel or Contracts files",
+            additionalMessage = "Keep only `…Content`, `…ViewModel` and `…Contracts` directly in a `content` package.",
+        ) { file -> contentFileSuffixes.any { file.name.endsWith(it) } }
 }
 
 /**
@@ -422,6 +448,10 @@ private fun KoScope.messageCases(): Pair<List<KoClassDeclaration>, List<KoObject
     }
     return caseClasses to caseObjects.distinct()
 }
+
+private val featureRootSuffixes = listOf("Host", "Container", "Contracts", "Route")
+
+private val contentFileSuffixes = listOf("Content", "ViewModel", "Contracts")
 
 private val messageMarkers =
     arrayOf(

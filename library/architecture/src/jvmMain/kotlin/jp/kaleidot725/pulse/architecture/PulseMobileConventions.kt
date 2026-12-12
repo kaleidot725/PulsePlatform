@@ -41,6 +41,7 @@ public fun KoScope.assertPulseMobileConventions() {
     assertViewModelsHoldTheirDataInTheirState()
     assertMobileFeaturesHaveOneViewModel()
     assertScreensBindTheirViewModel()
+    assertMobileFeatureRootsHoldOnlyRoleFiles()
     assertMobileFeaturePackagesHaveARole()
     assertSectionsAndComponentsArePure()
     assertSectionsAndComponentsLiveInTheirOwnFile()
@@ -93,6 +94,22 @@ public fun KoScope.assertScreensBindTheirViewModel() {
 }
 
 /**
+ * A mobile feature root holds only `…Screen`, `…ViewModel`, `…Contracts` or `…Route` files.
+ *
+ * Ad-hoc command types or bridges placed beside a screen bypass `PulseAction` and `PulseEvent`. Keep feature
+ * communication inside `…Contracts` or move pure helpers into `section` or `component`.
+ */
+public fun KoScope.assertMobileFeatureRootsHoldOnlyRoleFiles() {
+    val roots = pulseMobileFeatureRoots()
+    files
+        .filter { !it.isGenerated && it.packagee?.name in roots }
+        .assertTrue(
+            testName = "mobile feature roots hold only Screen, ViewModel, Contracts or Route files",
+            additionalMessage = "Keep communication in `…Contracts` or move non-MVI files out of the feature root.",
+        ) { file -> mobileFeatureRootSuffixes.any { file.name.endsWith(it) } }
+}
+
+/**
  * Inside a mobile feature, every file sits at its root or under a `section` or `component` package.
  *
  * Those are the only packages a mobile feature has, so a reader knows where to look before opening one. Code a build
@@ -107,6 +124,8 @@ public fun KoScope.assertMobileFeaturePackagesHaveARole() {
             additionalMessage = "Move the file into a `section` or `component` package.",
         ) { it.isPure }
 }
+
+private val mobileFeatureRootSuffixes = listOf("Screen", "ViewModel", "Contracts", "Route")
 
 /** The packages a ViewModel sits in, outside `section` and `component`: the root of each mobile feature. */
 public fun KoScope.pulseMobileFeatureRoots(): Set<String> =
