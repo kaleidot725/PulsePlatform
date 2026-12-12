@@ -49,14 +49,21 @@ public fun KoScope.assertPulseModuleConventions(layout: PulseModuleLayout = Puls
     assertSharedUiDependsOnlyOnTheDomain(layout)
     assertFeaturesReachDataThroughTheDomain(layout)
     assertDomainIsFrameworkFree(layout)
+    assertDomainIsPlatformFree(layout)
     assertDomainIsSplitIntoItsPackages(layout)
+    assertDomainModelsLiveInTheirOwnFile(layout)
     assertDataIsSplitIntoItsPackages(layout)
     assertDataLocalDoesNotUseHttpClients(layout)
     assertDataLocalDoesNotUseJavaProperties(layout)
+    assertDataLocalsLiveInTheirOwnFile(layout)
     assertDataServicesAreApiServices(layout)
+    assertDataServicesLiveInTheirOwnFile(layout)
     assertApiServicesInjectHttpClient(layout)
     assertHttpClientsUseKtor()
     assertDesignSystemIsSplitByKind(layout)
+    assertDesignSystemAndSharedUiLiveInTheirOwnFile(layout)
+    assertDesignSystemAndSharedUiHavePreviews(layout)
+    assertAppDoesNotDeclareFeatures(layout)
     assertAppsAndFeaturesBelongToAProduct(layout)
     assertProductsDoNotDependOnEachOther(layout)
     assertSharedModulesDoNotDependOnAProduct(layout)
@@ -230,6 +237,121 @@ public fun KoScope.assertDomainIsFrameworkFree(layout: PulseModuleLayout = Pulse
 }
 
 /**
+ * The domain imports nothing from JVM or Android platform packages (`java.*`, `javax.*`, `android.*`).
+ *
+ * Keeping the domain in pure Kotlin ensures models and repository contracts remain portable across all multiplatform
+ * targets without leaking platform-specific types such as `java.io.File`.
+ */
+public fun KoScope.assertDomainIsPlatformFree(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+    files
+        .filter { it.layerIn(layout) == ModuleLayer.Domain }
+        .assertTrue(
+            testName = "the domain is platform-free",
+            additionalMessage = "Avoid `java.*`, `javax.*` and `android.*` imports in the domain; use Kotlin or domain types instead.",
+        ) { file -> file.imports.none { import -> platformPackages.any { import.name.startsWith(it) } } }
+}
+
+/**
+ * Each file in the domain's `model` package declares at most one public top-level type and is named after it.
+ *
+ * Keeping one model per file makes domain entities easy to locate and avoids unrelated edits colliding in a single
+ * catch-all `Models.kt`.
+ */
+public fun KoScope.assertDomainModelsLiveInTheirOwnFile(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+    files
+        .filter { it.layerIn(layout) == ModuleLayer.Domain && it.hasPackage("..model..") }
+        .assertTrue(
+            testName = "domain models live in their own file",
+            additionalMessage = "Keep one public top-level model per file and name the file `<Name>.kt` after it.",
+        ) { file -> file.declaresSinglePublicTopLevelTypeNamedAfterFile() }
+}
+
+/**
+ * Each file in the data layer's `local` package declares at most one public top-level type and is named after it.
+ *
+ * Keeping each local store or DataStore wrapper in its own file separates persistence concerns and keeps names
+ * predictable.
+ */
+public fun KoScope.assertDataLocalsLiveInTheirOwnFile(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+    files
+        .filter { it.layerIn(layout) == ModuleLayer.Data && it.hasPackage("..local..") }
+        .assertTrue(
+            testName = "local data sources live in their own file",
+            additionalMessage = "Keep one public top-level local store per file and name the file `<Name>.kt` after it.",
+        ) { file -> file.declaresSinglePublicTopLevelTypeNamedAfterFile() }
+}
+
+/**
+ * Each file in the data layer's `service` package declares one `*ApiService` class and is named after it.
+ *
+ * Grouping multiple API services into one file mixes unrelated remote endpoints together; give each `*ApiService` its
+ * own `<Name>.kt` file.
+ */
+public fun KoScope.assertDataServicesLiveInTheirOwnFile(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+    files
+        .filter { it.layerIn(layout) == ModuleLayer.Data && it.hasPackage("..service..") }
+        .assertTrue(
+            testName = "ApiService classes live in their own file",
+            additionalMessage = "Keep one `*ApiService` class per file and name the file `<Name>.kt` after it.",
+        ) { file ->
+            val services = file.classes(includeNested = false).filter { it.name.endsWith("ApiService") }
+            services.size == 1 && services.single().name == file.name
+        }
+}
+
+/**
+ * Each non-theme composable file in the design system or shared UI declares one public composable and is named after it.
+ *
+ * Putting several shared components into one file hides where each building block lives; keep one public composable per
+ * file alongside its private helpers and `@Preview` functions.
+ */
+public fun KoScope.assertDesignSystemAndSharedUiLiveInTheirOwnFile(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+    designSystemAndSharedUiViewFiles(layout).assertTrue(
+        testName = "design system and shared UI components live in their own file",
+        additionalMessage = "Keep one public composable per file and name the file `<Name>.kt` after it.",
+    ) { file ->
+        val publicViews = file.views().filter { !it.isPreview && !it.hasPrivateModifier }
+        publicViews.size <= 1 && publicViews.all { it.name == file.name }
+    }
+}
+
+/**
+ * Every public composable in the design system or shared UI (outside `theme`) has a matching `@Preview`.
+ *
+ * Shared building blocks are designed to be rendered in isolation; a `<Name>_Preview` or `<Name>_Preview_<Condition>`
+ * preview keeps them inspectable and prevents regressions.
+ */
+public fun KoScope.assertDesignSystemAndSharedUiHavePreviews(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+    val previews = functions().filter { it.isPreview }.map { it.name }
+    designSystemAndSharedUiViewFiles(layout)
+        .flatMap { file -> file.views() }
+        .filter { !it.isPreview && !it.hasPrivateModifier }
+        .assertTrue(
+            testName = "design system and shared UI components have previews",
+            additionalMessage = "Add a @Preview named `<Name>_Preview`, or `<Name>_Preview_<Condition>`.",
+        ) { view -> previews.any { it.isPreviewNameOf(view.name) } }
+}
+
+/**
+ * The app module wires startup, DI and navigation rather than declaring feature screens, sections or ViewModels.
+ *
+ * Keeping ViewModels, Containers, screens and sections inside `feature/<name>` prevents the app module from growing
+ * into a monolith.
+ */
+public fun KoScope.assertAppDoesNotDeclareFeatures(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+    val appFiles = files.filter { it.layerIn(layout) == ModuleLayer.App }
+    val appVmAndContainerFiles = (pulseViewModels() + pulseContainers()).map { it.containingFile.path }.toSet()
+    appFiles.assertTrue(
+        testName = "the app module does not declare feature screens, sections or ViewModels",
+        additionalMessage = "Move screens, sections, ViewModels and Containers into a `feature/<name>` module.",
+    ) { file ->
+        file.path !in appVmAndContainerFiles &&
+            !file.name.endsWith("Screen") &&
+            !file.name.endsWith("Section")
+    }
+}
+
+/**
  * Every file in the domain sits in a `model`, `repository` or `usecase` package.
  *
  * The entities, the repository interfaces and the use cases are read for different reasons, so each kind has a package
@@ -359,6 +481,22 @@ private data class LaidOutModule(
     val layer: ModuleLayer,
     val product: ModuleProduct?,
 )
+
+private fun KoScope.designSystemAndSharedUiViewFiles(layout: PulseModuleLayout): List<KoFileDeclaration> =
+    viewFiles().filter { file ->
+        val layer = file.layerIn(layout)
+        (layer == ModuleLayer.DesignSystem || layer == ModuleLayer.SharedUi) && !file.hasPackage("..theme..")
+    }
+
+private fun KoFileDeclaration.declaresSinglePublicTopLevelTypeNamedAfterFile(): Boolean {
+    val publicNames =
+        classes(includeNested = false).filter { !it.hasPrivateModifier && !it.hasInternalModifier }.map { it.name } +
+            interfaces(includeNested = false).filter { !it.hasPrivateModifier && !it.hasInternalModifier }.map { it.name } +
+            objects(includeNested = false).filter { !it.hasPrivateModifier && !it.hasInternalModifier }.map { it.name }
+    return publicNames.size <= 1 && publicNames.all { it == name }
+}
+
+private val platformPackages = listOf("java.", "javax.", "android.")
 
 private val domainPackages = listOf("model", "repository", "usecase")
 

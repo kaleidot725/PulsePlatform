@@ -423,7 +423,7 @@ internal fun KoFileDeclaration.composables(): List<KoFunctionDeclaration> =
 internal val KoFunctionDeclaration.isPreview: Boolean
     get() = annotations.any { it.name.substringAfterLast('.').startsWith("Preview") }
 
-private fun String.isPreviewNameOf(component: String): Boolean = Regex("${Regex.escape(component)}_Preview(_\\w+)?").matches(this)
+internal fun String.isPreviewNameOf(component: String): Boolean = Regex("${Regex.escape(component)}_Preview(_\\w+)?").matches(this)
 
 private fun KoFunctionDeclaration.hasViewModelOrContainerParameter(): Boolean =
     parameters.any { it.type.name.endsWith("ViewModel") || it.type.name.endsWith("Container") }
