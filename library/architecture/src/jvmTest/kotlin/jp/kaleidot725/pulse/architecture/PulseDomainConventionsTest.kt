@@ -105,6 +105,25 @@ class PulseDomainConventionsTest {
         assertMentions(failure, "OrderRepository", "BillingRepository", "InventoryRepository")
     }
 
+    /**
+     * A repository coordinates local persistence and remote services rather than talking HTTP itself, so importing
+     * `java.net.http` or Ktor directly inside a repository couples coordination to transport details.
+     */
+    @Test
+    fun `reports a repository implementation that imports an HTTP client directly`() {
+        val failure = failureOf(scope("violating-http")) { assertRepositoriesDoNotUseHttpClients() }
+
+        assertMentions(failure, "KtorDirectRepository", "JavaHttpDirectRepository")
+    }
+
+    /** `java.net.http` is JVM-only and forbidden in favor of Ktor. */
+    @Test
+    fun `reports code that imports java net http instead of Ktor`() {
+        val failure = failureOf(scope("violating-http")) { assertHttpClientsUseKtor() }
+
+        assertMentions(failure, "JavaHttpDirectRepository")
+    }
+
     private fun failureOf(
         scope: KoScope,
         assertion: KoScope.() -> Unit,
