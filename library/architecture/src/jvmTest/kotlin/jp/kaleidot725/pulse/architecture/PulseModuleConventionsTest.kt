@@ -211,6 +211,48 @@ class PulseModuleConventionsTest {
         assertReports("ComposeCounter") { assertDomainIsFrameworkFree() }
     }
 
+    /** Importing `java.io.File` or other platform packages in the domain ties models and contracts to one target. */
+    @Test
+    fun `reports a domain that imports platform packages`() {
+        assertReports("JavaFileModel") { assertDomainIsPlatformFree() }
+    }
+
+    /** Grouping several models into one file hides where each domain entity lives. */
+    @Test
+    fun `reports a domain model file that declares multiple public types`() {
+        assertReports("BundledModels") { assertDomainModelsLiveInTheirOwnFile() }
+    }
+
+    /** Grouping several local stores into one file mixes unrelated persistence boundaries together. */
+    @Test
+    fun `reports a local data source file that declares multiple public types`() {
+        assertReports("BundledLocals") { assertDataLocalsLiveInTheirOwnFile() }
+    }
+
+    /** Grouping several `*ApiService` classes into one file mixes unrelated remote endpoints together. */
+    @Test
+    fun `reports a service file that declares multiple ApiService classes`() {
+        assertReports("BundledApiServices") { assertDataServicesLiveInTheirOwnFile() }
+    }
+
+    /** Shared design system and UI components belong in their own file so each building block is easy to locate. */
+    @Test
+    fun `reports a design system or shared UI file with multiple public composables`() {
+        assertReports("BundledBadges") { assertDesignSystemAndSharedUiLiveInTheirOwnFile() }
+    }
+
+    /** Shared design system and UI components need a `@Preview` so they can be inspected in isolation. */
+    @Test
+    fun `reports a design system or shared UI component without a matching preview`() {
+        assertReports("UnpreviewedBanner") { assertDesignSystemAndSharedUiHavePreviews() }
+    }
+
+    /** Screens and ViewModels belong in `feature/<name>` rather than growing inside the `app` module. */
+    @Test
+    fun `reports a screen declared inside the app module`() {
+        assertReports("AppSettingsScreen") { assertAppDoesNotDeclareFeatures() }
+    }
+
     private fun assertReports(
         name: String,
         scope: KoScope = violating,
