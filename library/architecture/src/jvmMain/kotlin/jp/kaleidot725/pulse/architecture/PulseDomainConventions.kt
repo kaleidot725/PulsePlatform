@@ -9,6 +9,8 @@ import com.lemonappdev.konsist.api.declaration.KoInterfaceDeclaration
 import com.lemonappdev.konsist.api.declaration.KoPropertyDeclaration
 import com.lemonappdev.konsist.api.declaration.type.KoTypeDeclaration
 import com.lemonappdev.konsist.api.ext.list.withNameEndingWith
+import com.lemonappdev.konsist.api.provider.KoContainingFileProvider
+import com.lemonappdev.konsist.api.provider.KoNameProvider
 import com.lemonappdev.konsist.api.provider.modifier.KoVisibilityModifierProvider
 import com.lemonappdev.konsist.api.verify.assertTrue
 
@@ -37,10 +39,29 @@ import com.lemonappdev.konsist.api.verify.assertTrue
  * ```
  */
 public fun KoScope.assertPulseDomainConventions() {
+    assertRepositoriesLiveInTheirOwnFile()
     assertRepositoriesExposeFlowsOrStateFlows()
     assertRepositoriesReturnResultsFromOneShotCalls()
     assertUseCasesLiveInTheUseCasePackage()
     assertUseCasesDoMoreThanOneLine()
+}
+
+/**
+ * Each repository lives in a file of its own, named after the repository.
+ *
+ * Putting several repository interfaces or implementations into one file such as `Repositories.kt` mixes unrelated
+ * boundaries together and makes each contract harder to find. Give each repository its own file named `<Name>.kt`.
+ */
+public fun KoScope.assertRepositoriesLiveInTheirOwnFile() {
+    val repositories = pulseRepositories()
+    val perFile = repositories.groupBy { it.containingFile.path }
+    repositories.assertTrue(
+        testName = "repositories live in their own file",
+        additionalMessage = "Put each repository in its own file named `<Name>.kt`.",
+    ) { repository ->
+        perFile[repository.containingFile.path].orEmpty().size == 1 &&
+            repository.containingFile.name == repository.declarationName
+    }
 }
 
 /**
@@ -109,6 +130,12 @@ public fun KoScope.pulseRepositoryInterfaces(): List<KoInterfaceDeclaration> = i
 
 private val KoVisibilityModifierProvider.isPublic: Boolean
     get() = !hasPrivateModifier && !hasProtectedModifier && !hasInternalModifier
+
+private val KoBaseDeclaration.declarationName: String
+    get() = (this as KoNameProvider).name
+
+private val KoBaseDeclaration.containingFile: KoFileDeclaration
+    get() = (this as KoContainingFileProvider).containingFile
 
 /** A class may keep members to itself; everything an interface declares is public. */
 private fun KoBaseDeclaration.publicProperties(): List<KoPropertyDeclaration> =

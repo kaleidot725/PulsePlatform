@@ -9,11 +9,6 @@ fun CounterLabel(count: Int) {
 }
 
 @Composable
-fun CounterBadge(count: Int?) {
-    CounterLabelText(count?.toString() ?: "-")
-}
-
-@Composable
 private fun CounterLabelText(text: String) {
     println(text)
 }
@@ -22,10 +17,4 @@ private fun CounterLabelText(text: String) {
 @Composable
 private fun CounterLabel_Preview() {
     CounterLabel(count = 7)
-}
-
-@Preview
-@Composable
-private fun CounterBadge_Preview_Empty() {
-    CounterBadge(count = null)
 }

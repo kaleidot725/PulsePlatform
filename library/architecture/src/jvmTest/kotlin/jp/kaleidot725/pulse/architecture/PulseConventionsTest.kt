@@ -20,7 +20,7 @@ class PulseConventionsTest {
         assertEquals(listOf("CounterHost"), conforming.pulseHosts().map { it.name })
         assertEquals(listOf("TotalContent"), conforming.pulseContents().map { it.name })
         assertEquals(listOf("TotalSection"), conforming.pulseSections().map { it.name })
-        assertEquals(listOf("CounterLabel"), conforming.pulseComponents().map { it.name })
+        assertEquals(setOf("CounterLabel", "CounterBadge"), conforming.pulseComponents().map { it.name }.toSet())
 
         conforming.assertPulseMviConventions()
     }
@@ -207,6 +207,18 @@ class PulseConventionsTest {
         assertMessageMentions(failure, "UnpreviewedSection")
         assertMessageMentions(failure, "UnpreviewedComponent")
         assertMessageMentions(failure, "MisnamedPreviewComponent")
+    }
+
+    /**
+     * Grouping several public composables into one file hides where each building block lives, and a file whose name
+     * does not match the composable inside it breaks jumping straight to it by name. Private helpers and previews stay
+     * in the same file without tripping the check.
+     */
+    @Test
+    fun `reports a section or a component file that declares multiple composables or does not match its name`() {
+        val failure = assertFailsWith<KoAssertionFailedException> { violatingViews.assertSectionsAndComponentsLiveInTheirOwnFile() }
+        assertMessageMentions(failure, "BundledComponents")
+        assertMessageMentions(failure, "MisnamedSectionFile")
     }
 
     private fun conformingPreviewless(): List<String> =

@@ -43,6 +43,7 @@ public fun KoScope.assertPulseMobileConventions() {
     assertScreensBindTheirViewModel()
     assertMobileFeaturePackagesHaveARole()
     assertSectionsAndComponentsArePure()
+    assertSectionsAndComponentsLiveInTheirOwnFile()
     assertSectionsAndComponentsHavePreviews()
 }
 

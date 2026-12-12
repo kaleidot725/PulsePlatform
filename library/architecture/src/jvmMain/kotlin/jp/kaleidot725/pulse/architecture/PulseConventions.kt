@@ -63,6 +63,7 @@ public fun KoScope.assertPulseMviConventions() {
     assertFeaturePackagesHaveARole()
     assertContentsBindAViewModel()
     assertSectionsAndComponentsArePure()
+    assertSectionsAndComponentsLiveInTheirOwnFile()
     assertSectionsAndComponentsHavePreviews()
 }
 
@@ -279,6 +280,24 @@ public fun KoScope.assertSectionsAndComponentsArePure() {
         testName = "sections and components do not bind a ViewModel",
         additionalMessage = "Move the `PulseContent` or `PulseHost` call to the content or the host above.",
     ) { !it.text.contains("PulseContent(") && !it.text.contains("PulseHost(") }
+}
+
+/**
+ * Each section or component file declares one public composable and is named after it.
+ *
+ * Grouping several public composables into one file such as `Components.kt` hides where each building block lives and
+ * turns unrelated changes into edits on the same file. Private helpers and `@Preview` functions may sit beside the
+ * composable in the same file.
+ */
+public fun KoScope.assertSectionsAndComponentsLiveInTheirOwnFile() {
+    val pure = pulseSections() + pulseComponents()
+    pure.assertTrue(
+        testName = "sections and components live in their own file",
+        additionalMessage = "Keep one public composable per file and name the file `<Name>.kt` after it.",
+    ) { file ->
+        val publicViews = file.views().filter { !it.isPreview && !it.hasPrivateModifier }
+        publicViews.size <= 1 && publicViews.all { it.name == file.name }
+    }
 }
 
 /**
