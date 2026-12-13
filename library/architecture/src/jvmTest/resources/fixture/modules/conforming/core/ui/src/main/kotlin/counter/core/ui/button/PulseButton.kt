@@ -1,4 +1,4 @@
-package counter.core.designsystem.button
+package counter.core.ui.button
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview

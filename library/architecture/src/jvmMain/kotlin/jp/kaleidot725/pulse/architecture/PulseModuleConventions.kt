@@ -14,8 +14,7 @@ import com.lemonappdev.konsist.api.verify.assertTrue
  * | `feature/<name>` | one feature's host, contents, sections, components and ViewModels |
  * | `core/domain` | the entities (`model`), the repository interfaces (`repository`) and any use cases (`usecase`) |
  * | `core/data` | the repository implementations (`repository`), their local stores (`local`), their remote API services (`service`) and what those store (`model`) |
- * | `core/designsystem` | the theme and the building blocks every screen is drawn with, one package per kind (`button`, `theme`), knowing nothing of the domain |
- * | `core/ui` | composables shared between features that draw the domain's entities |
+ * | `core/ui` | the unified UI module: theme (`theme`), string tables (`strings`), and reusable components split by kind (`button`, `card`) |
  * | any other `core/<name>` | support, such as `core/common` or `core/testing` |
  *
  * The domain is the centre and depends on nothing. Unlike Now in Android, where the domain module depends on the data
@@ -45,8 +44,8 @@ public fun KoScope.assertPulseModuleConventions(layout: PulseModuleLayout = Puls
     assertCoreDoesNotDependOnFeatures(layout)
     assertDomainDependsOnNothing(layout)
     assertDataDependsOnlyOnTheDomain(layout)
-    assertDesignSystemDependsOnNothing(layout)
-    assertSharedUiDependsOnlyOnTheDomain(layout)
+    assertSingleUiModule(layout)
+    assertUiDependsOnlyOnTheDomain(layout)
     assertFeaturesReachDataThroughTheDomain(layout)
     assertDomainIsFrameworkFree(layout)
     assertDomainIsPlatformFree(layout)
@@ -60,9 +59,11 @@ public fun KoScope.assertPulseModuleConventions(layout: PulseModuleLayout = Puls
     assertDataServicesLiveInTheirOwnFile(layout)
     assertApiServicesInjectHttpClient(layout)
     assertHttpClientsUseKtor()
-    assertDesignSystemIsSplitByKind(layout)
-    assertDesignSystemAndSharedUiLiveInTheirOwnFile(layout)
-    assertDesignSystemAndSharedUiHavePreviews(layout)
+    assertUiIsSplitByKind(layout)
+    assertUiComponentsLiveInTheirOwnFile(layout)
+    assertUiComponentsHavePreviews(layout)
+    assertThemesLiveInUiThemePackage(layout)
+    assertStringsLiveInUiStringsPackage(layout)
     assertAppDoesNotDeclareFeatures(layout)
     assertAppsAndFeaturesBelongToAProduct(layout)
     assertProductsDoNotDependOnEachOther(layout)
@@ -179,34 +180,32 @@ public fun KoScope.assertDataDependsOnlyOnTheDomain(layout: PulseModuleLayout = 
 }
 
 /**
- * The design system depends on no other layer, only on support modules — not even on the domain.
- *
- * Its theme and building blocks take text, numbers and callbacks, so any screen can use them whatever it shows. A
- * building block that takes an entity belongs in `core/ui`, which is where the domain meets the shared UI.
+ * Shared UI and design system live in a single unified UI module per scope (`core/ui` or `core/designsystem`), rather
+ * than splitting reusable UI across two separate core modules.
  */
-public fun KoScope.assertDesignSystemDependsOnNothing(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
-    assertModuleDependencies(
-        layout = layout,
-        testName = "the design system depends on no other layer",
-        additionalMessage = "Take plain values instead of the entity, or move the composable to core/ui.",
-        checks = { it == ModuleLayer.DesignSystem },
-        allows = { it == ModuleLayer.Support },
-    )
+public fun KoScope.assertSingleUiModule(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+    val uiFiles = files.filter { it.layerIn(layout) == ModuleLayer.Ui }
+    val modulesPerProduct =
+        uiFiles
+            .groupBy { it.productIn(layout) }
+            .mapValues { (_, group) -> group.mapNotNull { it.pulseModule(layout) }.toSet() }
+    uiFiles.assertTrue(
+        testName = "UI lives in a single unified module",
+        additionalMessage = "Unify `core/designsystem` and `core/ui` into a single `core/ui` module.",
+    ) { file -> modulesPerProduct[file.productIn(layout)].orEmpty().size <= 1 }
 }
 
 /**
- * The shared UI depends only on the domain, the design system and itself: it draws the entities it is given and
- * fetches nothing.
+ * The unified UI module depends only on the domain, itself and support modules: it draws the values or entities it is
+ * given and fetches nothing from the data layer.
  */
-public fun KoScope.assertSharedUiDependsOnlyOnTheDomain(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+public fun KoScope.assertUiDependsOnlyOnTheDomain(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
     assertModuleDependencies(
         layout = layout,
-        testName = "the shared UI depends only on the domain",
+        testName = "the UI module depends only on the domain",
         additionalMessage = "Take the data as a parameter; fetching it belongs to a feature's ViewModel.",
-        checks = { it == ModuleLayer.SharedUi },
-        allows = {
-            it == ModuleLayer.Domain || it == ModuleLayer.DesignSystem || it == ModuleLayer.SharedUi || it == ModuleLayer.Support
-        },
+        checks = { it == ModuleLayer.Ui },
+        allows = { it == ModuleLayer.Domain || it == ModuleLayer.Ui || it == ModuleLayer.Support },
     )
 }
 
@@ -300,14 +299,14 @@ public fun KoScope.assertDataServicesLiveInTheirOwnFile(layout: PulseModuleLayou
 }
 
 /**
- * Each non-theme composable file in the design system or shared UI declares one public composable and is named after it.
+ * Each non-theme, non-strings composable file in the UI module declares one public composable and is named after it.
  *
  * Putting several shared components into one file hides where each building block lives; keep one public composable per
  * file alongside its private helpers and `@Preview` functions.
  */
-public fun KoScope.assertDesignSystemAndSharedUiLiveInTheirOwnFile(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
-    designSystemAndSharedUiViewFiles(layout).assertTrue(
-        testName = "design system and shared UI components live in their own file",
+public fun KoScope.assertUiComponentsLiveInTheirOwnFile(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+    uiViewFiles(layout).assertTrue(
+        testName = "UI module components live in their own file",
         additionalMessage = "Keep one public composable per file and name the file `<Name>.kt` after it.",
     ) { file ->
         val publicViews = file.views().filter { !it.isPreview && !it.hasPrivateModifier }
@@ -316,20 +315,89 @@ public fun KoScope.assertDesignSystemAndSharedUiLiveInTheirOwnFile(layout: Pulse
 }
 
 /**
- * Every public composable in the design system or shared UI (outside `theme`) has a matching `@Preview`.
+ * Every public composable in the UI module (outside `theme` and `strings`) has a matching `@Preview`.
  *
  * Shared building blocks are designed to be rendered in isolation; a `<Name>_Preview` or `<Name>_Preview_<Condition>`
  * preview keeps them inspectable and prevents regressions.
  */
-public fun KoScope.assertDesignSystemAndSharedUiHavePreviews(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+public fun KoScope.assertUiComponentsHavePreviews(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
     val previews = functions().filter { it.isPreview }.map { it.name }
-    designSystemAndSharedUiViewFiles(layout)
+    uiViewFiles(layout)
         .flatMap { file -> file.views() }
         .filter { !it.isPreview && !it.hasPrivateModifier }
         .assertTrue(
-            testName = "design system and shared UI components have previews",
+            testName = "UI module components have previews",
             additionalMessage = "Add a @Preview named `<Name>_Preview`, or `<Name>_Preview_<Condition>`.",
         ) { view -> previews.any { it.isPreviewNameOf(view.name) } }
+}
+
+/**
+ * Theme composables (`*Theme`) and theme token types (`*Theme`, `*Colors`, `*Typography`, `*Palette`) live in the UI
+ * module's `theme` package.
+ *
+ * Centralizing theme definitions under `core/ui/.../theme` keeps colors, typography and theme wrappers consistent
+ * across all features and prevents ad-hoc styling from drifting into features or the app module.
+ */
+public fun KoScope.assertThemesLiveInUiThemePackage(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+    val themeComposables =
+        files
+            .filter { it.layerIn(layout) != null }
+            .flatMap { it.views() }
+            .filter { !it.isPreview && !it.hasPrivateModifier && it.name.endsWith("Theme") }
+    themeComposables.assertTrue(
+        testName = "Theme composables live in the UI module's theme package",
+        additionalMessage = "Move `*Theme` composables into the `theme` package of the unified UI module (`core/ui`).",
+    ) { fn ->
+        fn.containingFile.layerIn(layout) == ModuleLayer.Ui && fn.containingFile.hasPackage("..theme..")
+    }
+
+    val themeTypeFiles =
+        files
+            .filter { it.layerIn(layout) != null }
+            .filter { file ->
+                val publicTypeNames =
+                    file.classes(includeNested = false).filter { !it.hasPrivateModifier }.map { it.name } +
+                        file.objects(includeNested = false).filter { !it.hasPrivateModifier }.map { it.name } +
+                        file.interfaces(includeNested = false).filter { !it.hasPrivateModifier }.map { it.name }
+                publicTypeNames.any { name -> themeTypeSuffixes.any { name.endsWith(it) } }
+            }
+    themeTypeFiles.assertTrue(
+        testName = "Theme token types live in the UI module's theme package",
+        additionalMessage = "Move `*Theme`, `*Colors`, `*Typography` and `*Palette` types into `core/ui/.../theme`.",
+    ) { file ->
+        file.layerIn(layout) == ModuleLayer.Ui && file.hasPackage("..theme..")
+    }
+}
+
+/**
+ * String tables (`*Strings`) and string CompositionLocals (`Local*Strings`) live in the UI module's `strings` package.
+ *
+ * Putting `AppStrings` and locale implementations under `core/ui/.../strings` gives every feature a single predictable
+ * place for localized copy instead of scattering string tables across `i18n`, features, or the domain.
+ */
+public fun KoScope.assertStringsLiveInUiStringsPackage(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+    val stringFiles =
+        files
+            .filter { it.layerIn(layout) != null }
+            .filter { file ->
+                val hasStringsType =
+                    (
+                        file.classes(includeNested = false).map { it.name } +
+                            file.interfaces(includeNested = false).map { it.name } +
+                            file.objects(includeNested = false).map { it.name }
+                    ).any { it.endsWith("Strings") }
+                val hasLocalStrings =
+                    file.properties(includeNested = false).any {
+                        it.name.startsWith("Local") && it.name.endsWith("Strings")
+                    }
+                hasStringsType || hasLocalStrings
+            }
+    stringFiles.assertTrue(
+        testName = "AppStrings definitions live in the UI module's strings package",
+        additionalMessage = "Move `*Strings` types and `Local*Strings` into the `strings` package of `core/ui`.",
+    ) { file ->
+        file.layerIn(layout) == ModuleLayer.Ui && file.hasPackage("..strings..")
+    }
 }
 
 /**
@@ -443,23 +511,15 @@ public fun KoScope.assertApiServicesInjectHttpClient(layout: PulseModuleLayout =
 }
 
 /**
- * Every file in the design system sits in a package named after the kind of building block it holds — `button`, `card`,
- * `theme` — not at the module's root or under a catch-all such as `component`.
- *
- * Everything in a design system is a building block, so a package called `component` or `widget` says nothing about
- * what is inside it, and it fills up until finding a button means reading the whole list. A package per kind tells a
- * reader where a button is, and shows when two of them do the same job.
- *
- * The root is the package named after the module's directory, `designsystem` for `core/designsystem`. These are not
- * the components of the MVI conventions, which are the pure parts of one feature; those still live in a `component`
- * package inside a feature.
+ * Every file in the unified UI module sits in a package named after the kind of building block it holds — `theme`,
+ * `strings`, `button`, `card` — not at the module's root or under a catch-all such as `component`.
  */
-public fun KoScope.assertDesignSystemIsSplitByKind(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
+public fun KoScope.assertUiIsSplitByKind(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid) {
     files
-        .filter { it.layerIn(layout) == ModuleLayer.DesignSystem }
+        .filter { it.layerIn(layout) == ModuleLayer.Ui }
         .assertTrue(
-            testName = "the design system is split into a package per kind",
-            additionalMessage = "Move the file into a package named after what it is, such as `button`, `card` or `theme`.",
+            testName = "the UI module is split into a package per kind",
+            additionalMessage = "Move the file into a package named after what it is, such as `theme`, `strings`, `button` or `card`.",
         ) { file ->
             val kinds = file.packagesBelowModuleRoot()
             kinds.isNotEmpty() && kinds.none { it in catchAllPackages }
@@ -473,7 +533,7 @@ public fun KoScope.assertDesignSystemIsSplitByKind(layout: PulseModuleLayout = P
 public fun KoFileDeclaration.pulseModule(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid): String? =
     layout.moduleOf(moduleDirectory)
 
-internal enum class ModuleLayer { App, Feature, Domain, Data, DesignSystem, SharedUi, Support }
+internal enum class ModuleLayer { App, Feature, Domain, Data, Ui, Support }
 
 /** A module as the layout reads it: its name, its layer, and the product it belongs to, if any. */
 private data class LaidOutModule(
@@ -482,10 +542,11 @@ private data class LaidOutModule(
     val product: ModuleProduct?,
 )
 
-private fun KoScope.designSystemAndSharedUiViewFiles(layout: PulseModuleLayout): List<KoFileDeclaration> =
+private fun KoScope.uiViewFiles(layout: PulseModuleLayout): List<KoFileDeclaration> =
     viewFiles().filter { file ->
-        val layer = file.layerIn(layout)
-        (layer == ModuleLayer.DesignSystem || layer == ModuleLayer.SharedUi) && !file.hasPackage("..theme..")
+        file.layerIn(layout) == ModuleLayer.Ui &&
+            !file.hasPackage("..theme..") &&
+            !file.hasPackage("..strings..")
     }
 
 private fun KoFileDeclaration.declaresSinglePublicTopLevelTypeNamedAfterFile(): Boolean {
@@ -497,6 +558,8 @@ private fun KoFileDeclaration.declaresSinglePublicTopLevelTypeNamedAfterFile(): 
 }
 
 private val platformPackages = listOf("java.", "javax.", "android.")
+
+private val themeTypeSuffixes = listOf("Theme", "Colors", "Typography", "Palette")
 
 private val domainPackages = listOf("model", "repository", "usecase")
 

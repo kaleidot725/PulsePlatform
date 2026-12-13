@@ -1,8 +1,8 @@
-package counter.core.ui
+package counter.core.ui.card
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import counter.core.designsystem.button.PulseButton
+import counter.core.ui.button.PulseButton
 import counter.core.domain.model.Counter
 
 @Composable
