@@ -26,7 +26,6 @@ class PulseModuleConventionsTest {
                 "core/common",
                 "core/domain",
                 "core/data",
-                "core/designsystem",
                 "core/ui",
             ),
             conforming.files.mapNotNull { it.pulseModule() }.toSet(),
@@ -121,25 +120,22 @@ class PulseModuleConventionsTest {
         assertReports("DataKnowsTheUi") { assertDataDependsOnlyOnTheDomain() }
     }
 
-    /** Shared UI that holds a repository fetches its own data, which every feature using it then inherits. */
+    /** Splitting shared UI across both `core/designsystem` and `core/ui` is rejected in favor of a single UI module. */
     @Test
-    fun `reports shared UI that depends on the data layer`() {
-        assertReports("UiKnowsTheData") { assertSharedUiDependsOnlyOnTheDomain() }
+    fun `reports split designsystem and ui modules`() {
+        assertReports("CatchAllChip") { assertSingleUiModule() }
     }
 
-    /**
-     * A design system that takes an entity can only draw that entity, so the building blocks stop being shared by
-     * every screen; such a composable belongs in `core/ui`.
-     */
+    /** UI that holds a repository fetches its own data, which every feature using it then inherits. */
     @Test
-    fun `reports a design system that depends on the domain`() {
-        assertReports("DesignSystemKnowsTheDomain") { assertDesignSystemDependsOnNothing() }
+    fun `reports UI that depends on the data layer`() {
+        assertReports("UiKnowsTheData") { assertUiDependsOnlyOnTheDomain() }
     }
 
-    /** The shared UI may use the design system, which is how `CounterCard` draws a `PulseButton`. */
+    /** The unified UI module may depend on the domain (e.g. `CounterCard` drawing `Counter`). */
     @Test
-    fun `lets the shared UI use the design system`() {
-        conforming.assertSharedUiDependsOnlyOnTheDomain()
+    fun `lets the UI module depend on the domain`() {
+        conforming.assertUiDependsOnlyOnTheDomain()
     }
 
     /** An entity left at the root of the domain is mixed in with the repository interfaces and the use cases. */
@@ -185,18 +181,18 @@ class PulseModuleConventionsTest {
     }
 
     /**
-     * A `component` package in a design system holds every building block it has, so it says nothing about which one
-     * a reader is looking for; [assertDesignSystemIsSplitByKind] asks for a package named after the kind instead.
+     * A `component` package in the UI module holds every building block it has, so it says nothing about which one
+     * a reader is looking for; [assertUiIsSplitByKind] asks for a package named after the kind instead.
      */
     @Test
-    fun `reports a design system file in a catch-all component package`() {
-        assertReports("CatchAllChip") { assertDesignSystemIsSplitByKind() }
+    fun `reports a UI module file in a catch-all component package`() {
+        assertReports("CatchAllChip") { assertUiIsSplitByKind() }
     }
 
-    /** A building block left at the root of the design system is not sorted into any kind. */
+    /** A building block left at the root of the UI module is not sorted into any kind. */
     @Test
-    fun `reports a design system file at the root of the module`() {
-        assertReports("UnsortedDivider") { assertDesignSystemIsSplitByKind() }
+    fun `reports a UI module file at the root of the module`() {
+        assertReports("UnsortedDivider") { assertUiIsSplitByKind() }
     }
 
     /** A feature that holds a repository implementation skips the use cases, and the domain rules with them. */
@@ -235,16 +231,28 @@ class PulseModuleConventionsTest {
         assertReports("BundledApiServices") { assertDataServicesLiveInTheirOwnFile() }
     }
 
-    /** Shared design system and UI components belong in their own file so each building block is easy to locate. */
+    /** Shared UI components belong in their own file so each building block is easy to locate. */
     @Test
-    fun `reports a design system or shared UI file with multiple public composables`() {
-        assertReports("BundledBadges") { assertDesignSystemAndSharedUiLiveInTheirOwnFile() }
+    fun `reports a UI module file with multiple public composables`() {
+        assertReports("BundledBadges") { assertUiComponentsLiveInTheirOwnFile() }
     }
 
-    /** Shared design system and UI components need a `@Preview` so they can be inspected in isolation. */
+    /** Shared UI components need a `@Preview` so they can be inspected in isolation. */
     @Test
-    fun `reports a design system or shared UI component without a matching preview`() {
-        assertReports("UnpreviewedBanner") { assertDesignSystemAndSharedUiHavePreviews() }
+    fun `reports a UI module component without a matching preview`() {
+        assertReports("UnpreviewedBanner") { assertUiComponentsHavePreviews() }
+    }
+
+    /** Themes and theme token types belong in the unified UI module's `theme` package. */
+    @Test
+    fun `reports a Theme declared outside the UI module's theme package`() {
+        assertReports("MisplacedTheme") { assertThemesLiveInUiThemePackage() }
+    }
+
+    /** AppStrings tables belong in the unified UI module's `strings` package. */
+    @Test
+    fun `reports a Strings table declared outside the UI module's strings package`() {
+        assertReports("MisplacedStrings") { assertStringsLiveInUiStringsPackage() }
     }
 
     /** Screens and ViewModels belong in `feature/<name>` rather than growing inside the `app` module. */
@@ -277,7 +285,7 @@ class PulseModuleConventionsTest {
             features = listOf("features/*"),
             domain = listOf("shared/domain"),
             data = listOf("shared/data"),
-            sharedUi = listOf("shared/widget"),
+            ui = listOf("shared/widget"),
             support = listOf("shared/*"),
         )
 }

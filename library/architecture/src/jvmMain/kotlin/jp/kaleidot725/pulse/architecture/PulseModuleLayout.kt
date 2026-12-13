@@ -17,9 +17,8 @@ package jp.kaleidot725.pulse.architecture
  *         features = listOf("features/&#42;"),
  *         domain = listOf("shared/domain"),
  *         data = listOf("shared/data"),
- *         sharedUi = listOf("shared/widget"),
+ *         ui = listOf("shared/ui"),
  *         support = listOf("shared/&#42;"),
- *         designSystem = listOf("shared/theme"),
  *     )
  *
  * Konsist.scopeFromProduction().assertPulseModuleConventions(layout)
@@ -32,7 +31,7 @@ package jp.kaleidot725.pulse.architecture
  * ```
  * desktop/app                 desktop/feature/<name>      the desktop product
  * mobile/app                  mobile/feature/<name>       the Android and iOS product
- * core/domain  core/data  core/designsystem  core/ui      shared by both
+ * core/domain  core/data  core/ui                         shared by both
  * ```
  *
  * [DesktopAndMobile] names that layout. The product's directory comes first, so `desktop/feature/music` and
@@ -57,12 +56,10 @@ public data class PulseModuleLayout(
      * sources store in `model`. A data source only persists; the repository decides how a value changes.
      */
     public val data: List<String> = listOf("core/data"),
-    /** The composables shared between features that draw the domain's entities. */
-    public val sharedUi: List<String> = listOf("core/ui"),
+    /** The unified UI layer: theme, string tables (`strings`), and reusable components split by kind. */
+    public val ui: List<String> = listOf("core/ui", "core/designsystem"),
     /** Everything else a layer may use, such as `core/common` or `core/testing`. */
     public val support: List<String> = listOf("core/*"),
-    /** The theme and the building blocks every screen is drawn with, which know nothing of the domain. */
-    public val designSystem: List<String> = listOf("core/designsystem"),
     /**
      * The directories that hold the desktop product: its app, its features, and any core module only it uses. A module
      * belongs to the product when one of these sits directly above the part a layer matched, as `desktop` does above
@@ -97,8 +94,7 @@ public data class PulseModuleLayout(
                 ModuleLayer.Feature to features,
                 ModuleLayer.Domain to domain,
                 ModuleLayer.Data to data,
-                ModuleLayer.DesignSystem to designSystem,
-                ModuleLayer.SharedUi to sharedUi,
+                ModuleLayer.Ui to ui,
                 ModuleLayer.Support to support,
             )
 
