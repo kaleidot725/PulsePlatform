@@ -51,6 +51,8 @@ import com.lemonappdev.konsist.api.verify.assertTrue
  *
  * Each check is also public on its own, so a project that disagrees with one can call the rest.
  */
+public const val DEFAULT_MAX_UI_FILE_LINES: Int = 500
+
 public fun KoScope.assertPulseMviConventions() {
     assertStatesAreDataTypes()
     assertMessagesAreSealedOrDataTypes()
@@ -66,6 +68,7 @@ public fun KoScope.assertPulseMviConventions() {
     assertSectionsAndComponentsArePure()
     assertSectionsAndComponentsLiveInTheirOwnFile()
     assertSectionsAndComponentsHavePreviews()
+    assertSectionsRespectMaxLineCount()
 }
 
 /**
@@ -344,6 +347,20 @@ public fun KoScope.assertSectionsAndComponentsHavePreviews() {
             testName = "sections and components have previews",
             additionalMessage = "Add a @Preview named `<Name>_Preview`, or `<Name>_Preview_<Condition>`.",
         ) { view -> previews.any { it.isPreviewNameOf(view.name) } }
+}
+
+/**
+ * A section file stays within [maxLines] lines (500 by default).
+ *
+ * When a section grows beyond a few hundred lines it usually combines several independent panels or cards that belong
+ * in their own files under `component` or sibling sections. Keeping sections focused makes previews, reviews and layout
+ * changes easier to follow.
+ */
+public fun KoScope.assertSectionsRespectMaxLineCount(maxLines: Int = DEFAULT_MAX_UI_FILE_LINES) {
+    pulseSections().assertTrue(
+        testName = "section files stay within $maxLines lines",
+        additionalMessage = "Split large sections into smaller components under `component` or sibling sections (max $maxLines lines).",
+    ) { file -> file.text.lines().size <= maxLines }
 }
 
 /** The packages a `content` package sits in: the root of each feature. */
