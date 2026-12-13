@@ -46,6 +46,8 @@ public fun KoScope.assertPulseMobileConventions() {
     assertSectionsAndComponentsArePure()
     assertSectionsAndComponentsLiveInTheirOwnFile()
     assertSectionsAndComponentsHavePreviews()
+    assertSectionsRespectMaxLineCount()
+    assertScreensRespectMaxLineCount()
 }
 
 /**
@@ -91,6 +93,19 @@ public fun KoScope.assertScreensBindTheirViewModel() {
         testName = "every mobile ViewModel has a screen",
         additionalMessage = "Add a `…Screen` beside the ViewModel that binds it with `PulseContent`.",
     ) { viewModel -> screens.any { it.packagee?.name == viewModel.containingFile.packagee?.name } }
+}
+
+/**
+ * A screen file stays within [maxLines] lines (500 by default).
+ *
+ * A screen binds its ViewModel and composes its sections; when it grows past [maxLines] lines, UI layout has usually
+ * accumulated in the screen instead of being split into pure sections and components.
+ */
+public fun KoScope.assertScreensRespectMaxLineCount(maxLines: Int = DEFAULT_MAX_UI_FILE_LINES) {
+    pulseScreens().assertTrue(
+        testName = "screen files stay within $maxLines lines",
+        additionalMessage = "Extract UI blocks from the screen into pure `section` or `component` files (max $maxLines lines).",
+    ) { file -> file.text.lines().size <= maxLines }
 }
 
 /**

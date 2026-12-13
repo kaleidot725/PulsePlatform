@@ -3,6 +3,8 @@ package jp.kaleidot725.pulse.architecture
 import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.core.exception.KoAssertionFailedException
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -237,6 +239,33 @@ class PulseConventionsTest {
         val failure = assertFailsWith<KoAssertionFailedException> { violatingViews.assertSectionsAndComponentsLiveInTheirOwnFile() }
         assertMessageMentions(failure, "BundledComponents")
         assertMessageMentions(failure, "MisnamedSectionFile")
+    }
+
+    /** Sections over 500 lines should be split into smaller components or sibling sections. */
+    @Test
+    fun `reports a section file that exceeds the max line count`() {
+        val tempDir = Files.createTempDirectory("pulse-oversized-section").toFile()
+        try {
+            val sectionDir = File(tempDir, "feature/counter/section").apply { mkdirs() }
+            val padding = (1..505).joinToString("\n") { "// line $it" }
+            File(sectionDir, "OversizedSection.kt").writeText(
+                """
+                package sample.feature.counter.section
+
+                import androidx.compose.runtime.Composable
+
+                @Composable
+                fun OversizedSection() {
+                $padding
+                }
+                """.trimIndent(),
+            )
+            val scope = Konsist.scopeFromExternalDirectory(tempDir.absolutePath)
+            val failure = assertFailsWith<KoAssertionFailedException> { scope.assertSectionsRespectMaxLineCount() }
+            assertMessageMentions(failure, "OversizedSection")
+        } finally {
+            tempDir.deleteRecursively()
+        }
     }
 
     private fun conformingPreviewless(): List<String> =

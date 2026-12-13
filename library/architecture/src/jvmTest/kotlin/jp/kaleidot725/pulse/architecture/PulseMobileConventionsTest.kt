@@ -3,6 +3,8 @@ package jp.kaleidot725.pulse.architecture
 import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.core.exception.KoAssertionFailedException
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -106,6 +108,45 @@ class PulseMobileConventionsTest {
     fun `reports a non-role file at a mobile feature root`() {
         val failure = assertFailsWith<KoAssertionFailedException> { violating("stray").assertMobileFeatureRootsHoldOnlyRoleFiles() }
         assertMessageMentions(failure, "StrayMobileCommand")
+    }
+
+    /** Screens over 500 lines should extract UI layout into pure section and component files. */
+    @Test
+    fun `reports a screen file that exceeds the max line count`() {
+        val tempDir = Files.createTempDirectory("pulse-oversized-screen").toFile()
+        try {
+            val featureDir = File(tempDir, "feature/counter").apply { mkdirs() }
+            File(featureDir, "CounterViewModel.kt").writeText(
+                """
+                package sample.feature.counter
+
+                import jp.kaleidot725.pulse.mvi.PulseViewModel
+
+                class CounterViewModel : PulseViewModel<Unit, Unit, Unit, Unit, Unit>(Unit) {
+                    override fun onAction(uiAction: Unit) = Unit
+                }
+                """.trimIndent(),
+            )
+            val padding = (1..505).joinToString("\n") { "// line $it" }
+            File(featureDir, "OversizedScreen.kt").writeText(
+                """
+                package sample.feature.counter
+
+                import androidx.compose.runtime.Composable
+
+                @Composable
+                fun OversizedScreen() {
+                    PulseContent()
+                $padding
+                }
+                """.trimIndent(),
+            )
+            val scope = Konsist.scopeFromExternalDirectory(tempDir.absolutePath)
+            val failure = assertFailsWith<KoAssertionFailedException> { scope.assertScreensRespectMaxLineCount() }
+            assertMessageMentions(failure, "OversizedScreen")
+        } finally {
+            tempDir.deleteRecursively()
+        }
     }
 
     private fun assertMessageMentions(
