@@ -1,28 +1,26 @@
 # Modules and Koin
 
-These rules keep a multi-module app's dependencies pointing one way, and its wiring in one place. They read the imports of every file, on the desktop and on mobile alike.
-
-`assertPulseModuleConventions()` checks a multi-module app. The modules are named after Now in Android's, and the dependencies point the way Clean Architecture asks.
+Module and Koin rules enforce Clean Architecture dependency directions, consistent package layouts, desktop/mobile product separation, and centralized DI wiring. They inspect file `import` statements and work on both desktop and mobile projects.
 
 ## Layers
 
-Each module belongs to one layer. A module outside these names is not checked.
+By default, `assertPulseModuleConventions()` expects a Now in Android–style module layout (`PulseModuleLayout.NowInAndroid`). Modules outside these patterns are ignored.
 
 | Module | Layer |
 |---|---|
-| `app` | the application, which wires everything together |
-| `feature/<name>` | one feature's host, contents, sections, components and ViewModels; `feature/<name>/api` and `/impl` count as one feature |
-| `core/domain` | the entities, the repository interfaces, and the use cases when there are any |
-| `core/data` | the repository implementations and the data sources they read |
-| `core/designsystem` | the theme and the building blocks every screen is drawn with |
-| `core/ui` | composables shared between features that draw the domain's entities |
-| any other `core/<name>` | support, such as `core/common` or `core/testing` |
+| `app` | Application entry point and DI wiring |
+| `feature/<name>` | Feature UI and ViewModels (`feature/<name>/api` and `/impl` are treated as the same feature) |
+| `core/domain` | Domain entities (`model`), repository interfaces (`repository`), and optional use cases (`usecase`) |
+| `core/data` | Repository implementations (`repository`), data sources (`local`), and storage models (`model`) |
+| `core/designsystem` | Theme and domain-agnostic UI primitives, grouped by kind (`button`, `card`, `theme`) |
+| `core/ui` | Shared composables that render domain entities across features |
+| any other `core/<name>` | Support modules (e.g., `core/common`, `core/testing`) |
 
 ## Direction
 
-The domain is the centre and depends on nothing. Unlike Now in Android, where the domain module depends on the data module, the domain owns the repository interfaces and `core/data` implements them. A feature reaches data only through the domain, and the app hands it the implementation.
+`core/domain` sits at the center and depends on no other layer (except support modules). Unlike Now in Android—where `domain` depends on `data`—PulsePlatform places repository interfaces in `core/domain` and implementations in `core/data`. Features depend on `core/domain`, never on `core/data`, and `app` wires the implementations together.
 
-The design system depends on nothing either. Its building blocks take text, numbers and callbacks, so any screen can use them whatever it shows. A composable that takes an entity belongs in `core/ui`, which may use both the domain and the design system.
+`core/designsystem` also depends on nothing except support modules; its components accept plain values and callbacks. Shared composables that accept domain entities belong in `core/ui`.
 
 ```mermaid
 flowchart TB
@@ -38,45 +36,37 @@ flowchart TB
 
 ## Rules
 
-Dependencies are read from the imports in each file, so what is checked is the code that is actually used.
-
 | Check | Rule |
 |---|---|
-| Nothing depends on the app | no module imports from the app |
-| Features are independent | a feature imports from no other feature |
-| The core never depends on features | no core module imports from a feature |
-| The domain depends on nothing | the domain imports only from support modules |
-| The data layer implements the domain | the data layer imports only from the domain and support |
-| The design system stands alone | the design system imports only from support |
-| Shared UI only draws | the shared UI imports only from the domain, the design system, itself and support |
-| Features reach data through the domain | a feature imports nothing from the data layer |
-| The domain is framework-free | the domain imports nothing from Compose, AndroidX Lifecycle or PulsePlatform |
-| The design system is split by kind | every file of the design system is in a package named after its kind |
+| Nothing depends on the app | No module imports from `app` |
+| Features are independent | A feature does not import from any other feature |
+| The core never depends on features | No core module imports from a feature |
+| The domain depends on nothing | `core/domain` imports only from support modules |
+| The data layer implements the domain | `core/data` imports only from `core/domain` and support modules |
+| The design system stands alone | `core/designsystem` imports only from support modules |
+| Shared UI only draws | `core/ui` imports only from `core/domain`, `core/designsystem`, itself, and support modules |
+| Features reach data through the domain | Features do not import from `core/data` |
+| The domain is framework-free | `core/domain` does not import from Compose, AndroidX Lifecycle, or PulsePlatform |
+| The design system is split by kind | Files in `core/designsystem` reside in kind-specific packages (not the module root or catch-all packages) |
 
 ## Packages
 
-Inside the domain and the data layer, the package says what a declaration is. A file sits in one of these packages, and any part of its package name may be the one: `com.example.core.domain.model` and `com.example.core.domain.model.area` both count as `model`.
+Inside `core/domain`, `core/data`, and `core/designsystem`, package segments indicate each file's responsibility:
 
-A data source in `local` only persists: it reads, writes and removes what it is given. How a value changes — adding one to a count, deciding what a missing value means — is the repository's.
-
-The design system is split by kind instead. Everything in it is a building block, so a package called `component` says nothing about what is inside it; a package per kind tells a reader where a button is. The root is the package named after the module's directory, `designsystem` for `core/designsystem`, and no file sits directly in it.
-
-The table lists the packages of each layer, and a typical layout follows it.
-
-| Layer | Packages |
+| Layer | Allowed packages |
 |---|---|
-| domain | `model` for the entities, `repository` for the repository interfaces, `usecase` for the use cases |
-| data | `repository` for the repository implementations, `local` for the data sources, `model` for what those sources store |
-| design system | one package per kind, such as `button`, `card` or `theme`; never a catch-all such as `component`, `components`, `widget`, `widgets`, `composable`, `composables` or `common` |
+| `core/domain` | `model` (entities), `repository` (interfaces), `usecase` (optional use cases) |
+| `core/data` | `repository` (implementations), `local` (persistence data sources), `model` (storage DTOs) |
+| `core/designsystem` | One package per kind (`button`, `card`, `theme`, etc.) below the module root package; catch-all names (`component`, `components`, `widget`, `widgets`, `composable`, `composables`, `common`) are disallowed |
 
-```
+```text
 core/domain/…/domain/
 ├── model/          # PulseArea
 ├── repository/     # PulseCountRepository
 └── usecase/        # ReceivePulseUseCase
 core/data/…/data/
 ├── local/          # PulseCountLocalDataSource
-├── model/          # what the data source stores, when it differs from the entity
+├── model/          # Storage-specific models
 └── repository/     # DataStorePulseCountRepository
 core/designsystem/…/designsystem/
 ├── button/         # PulseButton, PulseTextButton
@@ -86,18 +76,20 @@ core/designsystem/…/designsystem/
 
 ## Desktop and mobile
 
-An app on the desktop and on mobile is two products, not one product drawn twice. A desktop window and a phone screen are used differently, and a desktop app made to match its phone app is hard to use, so the two need not have the same features or the same screens. Each product keeps its own app and features under a directory of its own, and both share the `core` modules at the root. Android and iOS are one product, as `mvi-mobile` is one artifact for both. A core module only one product uses, such as the frame of a desktop window, may sit under that product as `desktop/core/<name>`. `PulseModuleLayout.DesktopAndMobile` names this layout:
+Projects shipping both a desktop app and a mobile (Android/iOS) app separate them into two products under `desktop/` and `mobile/` while sharing `core/` modules at the root. Android and iOS share the `mobile/` product because both use `mvi-mobile`. Product-specific core modules (such as desktop window chrome) can be placed under `desktop/core/<name>` or `mobile/core/<name>`.
 
-```
+Use `PulseModuleLayout.DesktopAndMobile` for this structure:
+
+```text
 desktop/
-├── app/                 # the window, its navigation, the desktop's Koin modules
-├── core/designsystem/   # optional: what only the desktop draws with
-└── feature/<name>/      # host, contents and Container: the desktop view layout
+├── app/                 # Desktop window, navigation, and Koin modules
+├── core/designsystem/   # Optional: desktop-only design system
+└── feature/<name>/      # Host, Contents, and Container (mvi-desktop)
 mobile/
-├── app/                 # the Android and iOS entry points, mobile's Koin modules
-└── feature/<name>/      # one screen and one ViewModel: the mobile view layout
+├── app/                 # Android and iOS entry points and Koin modules
+└── feature/<name>/      # One Screen and one ViewModel (mvi-mobile)
 core/
-├── domain/              # shared by both products
+├── domain/              # Shared across both products
 ├── data/
 ├── designsystem/
 └── ui/
@@ -105,13 +97,13 @@ core/
 
 ### Checks for two products
 
-Passed this layout, the module checks add the three below, and a module's name starts with its product, so `desktop/feature/music` and `mobile/feature/music` are two modules. `assertPulseProductConventions()` holds each product's features to the view layout of the artifact it is built on — the desktop's to `assertPulseMviConventions()`, mobile's to `assertPulseMobileConventions()` — reading which is which from where the feature sits, so the test does not pick directories itself. Nothing checks that the two products have the same features.
+When a layout defines `desktop` or `mobile` product directories, `assertPulseModuleConventions()` enables three additional checks, and `assertPulseProductConventions()` automatically runs `assertPulseMviConventions()` on `desktop/` features and `assertPulseMobileConventions()` on `mobile/` features:
 
 | Check | Rule |
 |---|---|
-| Apps and features belong to a product | every app and feature is under `desktop/` or `mobile/`; one at `feature/<name>` fails |
-| Products are independent | the desktop imports nothing from mobile, and mobile nothing from the desktop |
-| Shared modules belong to neither | a module outside both products imports from neither |
+| Apps and features belong to a product | Every `app` and `feature` must reside under `desktop/` or `mobile/` (root-level `feature/<name>` fails) |
+| Products are independent | `desktop/` modules never import from `mobile/` modules, and vice versa |
+| Shared modules belong to neither | Shared modules outside `desktop/` and `mobile/` never import from either product |
 
 ```kotlin
 @Test
@@ -125,7 +117,7 @@ fun `follows the PulsePlatform conventions of each product`() {
 
 ## Other module names
 
-The names are a `PulseModuleLayout`. Each layer is a list of path patterns matched against the end of a module's directory, with `*` standing for one directory. Layers are tried in order, so a broad `support` pattern only takes what the others left. Every module assertion, and the Koin one, takes a layout.
+If your project uses different directory names, pass a custom `PulseModuleLayout`. Patterns match the end of each module's directory (above `src/`), with `*` matching a single directory segment. Layers are evaluated in declaration order.
 
 ```kotlin
 val layout =
@@ -144,12 +136,12 @@ Konsist.scopeFromProduction().assertPulseModuleConventions(layout)
 
 ## Koin
 
-`assertPulseKoinConventions()` is for an app that uses Koin, and a project without Koin passes. Only declaring a Koin module is restricted: resolving from Koin with `koinInject`, `getKoin` or `parametersOf` is allowed anywhere. The check takes the same `PulseModuleLayout` as the module checks.
+`assertPulseKoinConventions(layout)` ensures DI module declarations stay centralized in the `app` layer. Projects that do not use Koin pass automatically.
 
-| Check | Rule | Why |
+| Check | Rule | Rationale |
 |---|---|---|
-| Koin modules live in the app | a file that declares a Koin module — with `org.koin.dsl.module` or Koin Annotations' `@Module` — is in the app module | the app is the one module that knows every other, so it is the one place the whole graph can be read. A feature or core module with its own Koin module takes part of that decision away |
+| Koin modules live in the app | Files importing `org.koin.dsl.module` or `org.koin.core.annotation.Module` must be in the `app` layer | Keeps the entire dependency graph readable in one place; resolving dependencies (`koinInject`, `getKoin`, `parametersOf`) is allowed anywhere |
 
 ## Next steps
 
-- [Text](/guide/rules/text) — where the text a user reads comes from
+- [Text](/guide/rules/text) — String resource and localization rules

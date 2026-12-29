@@ -1,10 +1,8 @@
 # Desktop quick start
 
-This guide builds a counter window with Compose Desktop: a host, one content and a Container, checked by the rules at the end. For Android and iOS, see the [mobile quick start](/guide/getting-started-mobile).
+This guide walks through building a Compose Desktop counter window with a Host, a Content, a Container, and an architecture convention test. For Android and iOS, see the [Mobile quick start](/guide/getting-started-mobile).
 
-It creates the ViewModel with `rememberPulseViewModel`, which the `navigation-desktop` artifact adds, so that
-one goes in alongside `mvi-desktop`, and the rules go in the tests. To drive the lifecycle yourself with `mvi-desktop` alone, see
-[ViewModel](/guide/viewmodel).
+This example uses `rememberPulseViewModel` and `rememberPulseContainer` from `navigation-desktop` to manage lifecycles. If you want to manage lifecycles manually with `mvi-desktop` alone, see [ViewModel](/guide/viewmodel#driving-the-lifecycle-yourself).
 
 ```kotlin
 dependencies {
@@ -16,16 +14,16 @@ dependencies {
 
 ## 1. Define State, Action, Event, Broadcast, and Unicast
 
-Start by defining the five types that describe your feature. They live in Contracts files beside
-the class that uses them: State, Action and Event in `content/counter/CounterContentContracts.kt`
-beside the ViewModel, and Broadcast and Unicast in `CounterContracts.kt` beside the Container. They
-are shown together here:
+Define the contract types for your feature. By convention:
+
+- `State`, `Action`, and `Event` live in a `…Contracts.kt` file next to the ViewModel (for example, `content/counter/CounterContentContracts.kt`).
+- `Broadcast` and `Unicast` live in a `…Contracts.kt` file next to the Container (for example, `CounterContracts.kt`).
 
 ```kotlin
-// State: the UI data rendered by your Composable
+// State: immutable UI state rendered by the composable
 data class CounterState(val count: Int = 0) : PulseState
 
-// Action: intents dispatched by the user
+// Action: user intents dispatched from the UI
 sealed class CounterAction : PulseAction {
     data object Increment : CounterAction()
     data object Decrement : CounterAction()
@@ -37,12 +35,12 @@ sealed class CounterEvent : PulseEvent {
     data class ShowMessage(val message: String) : CounterEvent()
 }
 
-// Broadcast: messages sent from Container to all ViewModels
+// Broadcast: messages sent from the Container to all ViewModels
 sealed class CounterBroadcast : PulseBroadcast {
     data object Refresh : CounterBroadcast()
 }
 
-// Unicast: messages sent from ViewModel to Container
+// Unicast: messages sent from a ViewModel to the Container
 sealed class CounterUnicast : PulseUnicast {
     data object ResetRequested : CounterUnicast()
 }
@@ -50,7 +48,7 @@ sealed class CounterUnicast : PulseUnicast {
 
 ## 2. Create a ViewModel
 
-`PulseViewModel` manages its own UI state. Override the lifecycle hooks to handle actions and broadcasts:
+Extend `PulseViewModel` to manage state, handle actions, emit one-time events, and react to broadcasts:
 
 ```kotlin
 class CounterViewModel(
@@ -58,7 +56,7 @@ class CounterViewModel(
 ) : PulseViewModel<CounterState, CounterAction, CounterEvent, CounterBroadcast, CounterUnicast>(
     initialUiState = CounterState(),
 ) {
-    // Called once, by PulseContent, the first time it observes the ViewModel
+    // Runs once when PulseContent first observes this ViewModel
     override fun onSetup() {
         coroutineScope.launch {
             repository.count.collect { count ->
@@ -70,7 +68,7 @@ class CounterViewModel(
         }
     }
 
-    // Called when the user dispatches an action
+    // Handles user actions dispatched from the UI
     override fun onAction(uiAction: CounterAction) {
         coroutineScope.launch {
             when (uiAction) {
@@ -81,7 +79,7 @@ class CounterViewModel(
         }
     }
 
-    // Called when the Container broadcasts a message
+    // Handles broadcasts sent from the parent Container
     override fun onReceive(broadcast: CounterBroadcast) {
         when (broadcast) {
             CounterBroadcast.Refresh ->
@@ -93,7 +91,7 @@ class CounterViewModel(
 
 ## 3. Create a Container
 
-`PulseContainer` takes a list of ViewModels and lets you broadcast to all of them or refresh the view:
+Extend `PulseContainer` with the list of ViewModels to coordinate:
 
 ```kotlin
 class CounterContainer(
@@ -105,7 +103,7 @@ class CounterContainer(
 
 ### Entry point
 
-Create the ViewModel and Container once at the top level:
+Create the ViewModel and Container in your desktop window:
 
 ```kotlin
 fun main() = application {
@@ -122,9 +120,7 @@ fun main() = application {
 
 ### Host composable
 
-The host is what the route shows. It sits at the root of the feature package in a file named
-`CounterHost.kt`, beside `CounterContainer`, wraps the layout with `PulseHost` to enable refresh and
-broadcast, and places the contents inside:
+Place the Host at the feature root in `CounterHost.kt` alongside `CounterContainer`. Wrap the layout in `PulseHost` to expose `onRefresh` and `onBroadcast`, and render your Content composables inside:
 
 ```kotlin
 @Composable
@@ -150,9 +146,7 @@ fun CounterHost(container: CounterContainer, viewModel: CounterViewModel) {
 
 ### Content composable
 
-A content is the part one ViewModel answers for, and it lives in `content/counter`, beside
-`CounterViewModel`. It binds that ViewModel with `PulseContent`, which observes the state and
-handles the events:
+Place the Content in `content/counter/` alongside `CounterViewModel`. Use `PulseContent` to observe state, dispatch actions, and handle one-time events:
 
 ```kotlin
 @Composable
@@ -189,16 +183,12 @@ fun CounterContent(viewModel: CounterViewModel, modifier: Modifier = Modifier) {
 
 ## 5. Scope the ViewModel to a Navigation 3 destination
 
-Step 4 created the ViewModel at the top level, where it lives as long as the window. Created inside
-a Navigation 3 destination instead, it lives exactly as long as that route is on the back stack.
+In Step 4, the ViewModel and Container are scoped to the `Window`. To scope them to a Navigation 3 route instead:
 
-Two things make that happen.
+1. Pass `rememberPulseNavEntryDecorators()` to `NavDisplay` so each back stack entry gets its own `ViewModelStoreOwner`.
+2. Create the ViewModel and Container inside the `entry` block rather than above `NavDisplay`.
 
-- `NavDisplay` gets `rememberPulseNavEntryDecorators()` as its `entryDecorators`. That gives every
-  back stack entry its own `ViewModelStoreOwner`
-- The ViewModel and Container are created inside the destination, not above `NavDisplay`
-
-How this works is covered in [Navigation 3](/guide/navigation3).
+See [Navigation 3](/guide/navigation3) for details on lifecycle behavior.
 
 ```kotlin
 sealed interface Route : NavKey {
@@ -231,7 +221,9 @@ fun main() = application {
 
 ## 6. Check the rules
 
-One test runs the rules over the whole project. It passes when the files sit where step 1 and step 4 put them: the host and the Container at the feature root, the content and its ViewModel in `content/counter`. Run it with `./gradlew test`. A failure names the file and says what to change. This counter writes its labels as literals to stay short, so it runs the UI structure rules only; a real app adds the [other groups](/guide/rules/), such as the text rules that move those labels into string resources.
+Add a unit test that runs `assertPulseMviConventions()` across your production sources and execute it with `./gradlew test`. If any file violates the conventions, the test fails with the file path and remediation steps.
+
+This example checks only UI structure because it uses hardcoded strings for brevity. In a real app, add the [other rule groups](/guide/rules/) such as `assertPulseResourceConventions()` and `assertPulseModuleConventions()`.
 
 ```kotlin
 class PulsePlatformConventionTest {
@@ -245,10 +237,9 @@ class PulsePlatformConventionTest {
 
 ## Running the Demo
 
-The repository includes a pulse grid demo: four areas share one Container, and a tap on one spreads
-to the two it shares an edge with. It is split into an app, a feature, and a domain, data and design
-system under `core`, wired with Koin, and keeps its counts in a DataStore — the layout the
-[rules](/guide/rules/) describe, which it passes. Clone the repo and run:
+This repository includes a multi-module pulse grid demo app (`demo/`) structured according to the PulsePlatform module, Koin, domain, UI, and resource rules. Four grid areas share a single Container, and tapping an area broadcasts updates to its neighbors.
+
+Clone the repository and run:
 
 ```bash
 ./gradlew :demo:app:run
@@ -256,8 +247,8 @@ system under `core`, wired with Koin, and keeps its counts in a DataStore — th
 
 ## Next Steps
 
-- [UI structure rules](/guide/rules/ui) — every rule the test checks
-- [MVI](/guide/mvi) — understand the data flow in depth
-- [ViewModel](/guide/viewmodel) — advanced ViewModel patterns
-- [Host and Container](/guide/container) — coordinating multiple ViewModels
-- [Navigation 3](/guide/navigation3) — how back stack scoped lifetimes work
+- [UI structure rules](/guide/rules/ui) — Detailed breakdown of UI convention checks
+- [MVI](/guide/mvi) — Unidirectional data flow, Broadcast, Unicast, and Refresh
+- [ViewModel](/guide/viewmodel) — Lifecycle hooks, state updates, and manual teardown
+- [Host and Container](/guide/container) — Coordinating multiple ViewModels
+- [Navigation 3](/guide/navigation3) — Back stack–scoped ViewModel lifecycles

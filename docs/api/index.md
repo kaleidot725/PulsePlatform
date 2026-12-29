@@ -1,65 +1,70 @@
 # API Overview
 
-PulsePlatform publishes one package per role. The rules live in `jp.kaleidot725.pulse.architecture` (the `architecture` artifact). The library lives in `jp.kaleidot725.pulse.mvi`, published as `mvi-desktop` for the desktop and `mvi-mobile` for Android and iOS. Navigation 3 support lives in `jp.kaleidot725.pulse.navigation`, published as `navigation-desktop` and `navigation-mobile`.
+PulsePlatform organizes its public API into three packages:
+
+- `jp.kaleidot725.pulse.architecture` (`architecture`) — Konsist architecture assertions and queries
+- `jp.kaleidot725.pulse.mvi` (`mvi-desktop`, `mvi-mobile`) — MVI base classes, composables, and marker interfaces
+- `jp.kaleidot725.pulse.navigation` (`navigation-desktop`, `navigation-mobile`) — Optional Navigation 3 integration
 
 ## Rules
 
-The assertions your tests call, and the queries behind them. Every page of the [Rules API](/api/rules) applies to desktop and mobile code alike, except where a check says which.
+All assertions and queries in the [Rules API](/api/rules) run on the JVM and inspect both desktop and mobile Kotlin sources.
 
 | Assertion | Description |
 |---|---|
-| [`assertPulseMviConventions`](/api/rules#assertpulsemviconventions) | The next twelve checks, in order |
-| [`assertStatesAreDataTypes`](/api/rules#assertstatesaredatatypes) | A `PulseState` is a `data class` or `data object` |
-| [`assertMessagesAreSealedOrDataTypes`](/api/rules#assertmessagesaresealedordatatypes) | A message is a `sealed class` with `data class` / `data object` cases, or a single `data class` / `data object` |
-| [`assertStatesAndMessagesLiveInContracts`](/api/rules#assertstatesandmessagesliveincontracts) | States and messages are in a `…Contracts.kt` beside their ViewModel or Container |
-| [`assertViewModelsAndContainersAreNamedAfterTheirBase`](/api/rules#assertviewmodelsandcontainersarenamedaftertheirbase) | `…ViewModel` and `…Container` |
-| [`assertViewModelsHoldTheirDataInTheirState`](/api/rules#assertviewmodelsholdtheirdataintheirstate) | No `var` property on a ViewModel or Container |
-| [`assertViewModelsLiveInContents`](/api/rules#assertviewmodelsliveincontents) | A ViewModel lives under `content` |
-| [`assertContainersLiveAtTheFeatureRoot`](/api/rules#assertcontainersliveatthefeatureroot) | A Container lives at the feature root |
-| [`assertHostsComposeContents`](/api/rules#asserthostscomposecontents) | A host is named `…Host` and composes contents instead of binding a ViewModel |
-| [`assertFeaturePackagesHaveARole`](/api/rules#assertfeaturepackageshavearole) | A file in a feature is at its root or under `content`, `section` or `component` |
-| [`assertContentsBindAViewModel`](/api/rules#assertcontentsbindaviewmodel) | A content binds its ViewModel with `PulseContent` |
-| [`assertSectionsAndComponentsArePure`](/api/rules#assertsectionsandcomponentsarepure) | Sections and components take data and callbacks only |
-| [`assertSectionsAndComponentsHavePreviews`](/api/rules#assertsectionsandcomponentshavepreviews) | Every section and component has a `<Name>_Preview` |
-| [`assertPulseMobileConventions`](/api/rules#assertpulsemobileconventions) | The checks for an app on `mvi-mobile`, in order |
-| [`assertMobileFeaturesHaveOneViewModel`](/api/rules#assertmobilefeatureshaveoneviewmodel) | A mobile ViewModel is at its feature root and alone there |
-| [`assertScreensBindTheirViewModel`](/api/rules#assertscreensbindtheirviewmodel) | A mobile feature's root composable is a `…Screen` that binds its ViewModel |
-| [`assertMobileFeaturePackagesHaveARole`](/api/rules#assertmobilefeaturepackageshavearole) | A file in a mobile feature is at its root or under `section` or `component` |
-| [`assertPulseDomainConventions`](/api/rules#assertpulsedomainconventions) | A repository exposes flows and returns `Result<V, E>` from one-shot calls; a use case lives in `usecase` and is more than one line |
-| [`assertPulseModuleConventions`](/api/rules#assertpulsemoduleconventions) | Modules depend on each other the way Clean Architecture asks, and the domain, data and design system are split into packages |
-| [`assertPulseKoinConventions`](/api/rules#assertpulsekoinconventions) | Koin modules are declared in the app module |
-| [`assertPulseResourceConventions`](/api/rules#assertpulseresourceconventions) | The domain holds no text, and composables read their text from string resources |
-| [`PulseModuleLayout`](/api/rules#pulsemodulelayout) | Which module names play which layer |
+| [`assertPulseMviConventions`](/api/rules#assertpulsemviconventions) | Runs all twelve desktop MVI and UI structure checks in order |
+| [`assertStatesAreDataTypes`](/api/rules#assertstatesaredatatypes) | Requires `PulseState` implementations to be `data class` or `data object` |
+| [`assertMessagesAreSealedOrDataTypes`](/api/rules#assertmessagesaresealedordatatypes) | Requires messages to be `sealed class` with `data` cases, or a single `data` type |
+| [`assertStatesAndMessagesLiveInContracts`](/api/rules#assertstatesandmessagesliveincontracts) | Requires states and messages to live in `…Contracts.kt` beside their ViewModel or Container |
+| [`assertViewModelsAndContainersAreNamedAfterTheirBase`](/api/rules#assertviewmodelsandcontainersarenamedaftertheirbase) | Requires `…ViewModel` and `…Container` naming |
+| [`assertViewModelsHoldTheirDataInTheirState`](/api/rules#assertviewmodelsholdtheirdataintheirstate) | Disallows `var` properties on ViewModels and Containers |
+| [`assertViewModelsLiveInContents`](/api/rules#assertviewmodelsliveincontents) | Requires desktop ViewModels to live under `content` |
+| [`assertContainersLiveAtTheFeatureRoot`](/api/rules#assertcontainersliveatthefeatureroot) | Requires Containers to live at the feature root |
+| [`assertHostsComposeContents`](/api/rules#asserthostscomposecontents) | Requires feature root composables to be named `…Host` and not call `PulseContent` |
+| [`assertFeaturePackagesHaveARole`](/api/rules#assertfeaturepackageshavearole) | Restricts desktop feature subpackages to `content`, `section`, and `component` |
+| [`assertContentsBindAViewModel`](/api/rules#assertcontentsbindaviewmodel) | Requires composables under `content` to call `PulseContent` |
+| [`assertSectionsAndComponentsArePure`](/api/rules#assertsectionsandcomponentsarepure) | Ensures sections and components take only data and callbacks |
+| [`assertSectionsAndComponentsHavePreviews`](/api/rules#assertsectionsandcomponentshavepreviews) | Requires every public section and component to have a `<Name>_Preview` |
+| [`assertPulseMobileConventions`](/api/rules#assertpulsemobileconventions) | Runs all mobile MVI and UI structure checks in order |
+| [`assertMobileFeaturesHaveOneViewModel`](/api/rules#assertmobilefeatureshaveoneviewmodel) | Requires one ViewModel at the root of each mobile feature |
+| [`assertScreensBindTheirViewModel`](/api/rules#assertscreensbindtheirviewmodel) | Requires mobile root composables to be named `…Screen` and call `PulseContent` |
+| [`assertMobileFeaturePackagesHaveARole`](/api/rules#assertmobilefeaturepackageshavearole) | Restricts mobile feature subpackages to `section` and `component` |
+| [`assertPulseProductConventions`](/api/rules#assertpulseproductconventions) | Runs desktop UI rules on `desktop/` features and mobile UI rules on `mobile/` features |
+| [`assertPulseDomainConventions`](/api/rules#assertpulsedomainconventions) | Checks repository return types (`Flow`, `StateFlow`, `Result<V, E>`) and use cases |
+| [`assertPulseModuleConventions`](/api/rules#assertpulsemoduleconventions) | Enforces Clean Architecture module dependency directions, layer packages, and product isolation |
+| [`assertPulseKoinConventions`](/api/rules#assertpulsekoinconventions) | Requires Koin modules to be declared only in the `app` layer |
+| [`assertPulseResourceConventions`](/api/rules#assertpulseresourceconventions) | Disallows display strings in `domain` and hardcoded text literals in composables |
+| [`PulseModuleLayout`](/api/rules#pulsemodulelayout) | Maps module directory patterns to layers and products |
 
 ## Library
 
-`PulseViewModel`, `PulseContent` and the three markers below are in both `mvi-desktop` and `mvi-mobile`. On mobile, `PulseViewModel` takes three type parameters instead of five.
+Available in both `mvi-desktop` and `mvi-mobile`. On mobile, `PulseViewModel` takes three type parameters instead of five.
 
 | Declaration | Description |
 |---|---|
-| [`PulseViewModel`](/api/pulse-viewmodel) | Abstract base class that holds one UI state, handles actions and emits events |
-| [`PulseContent`](/api/composables#pulsecontent) | Observes a ViewModel; provides the state and an action dispatcher |
-| [`PulseState`](/api/interfaces#pulsestate) | Marks a class as a ViewModel's UI state |
-| [`PulseAction`](/api/interfaces#pulseaction) | Marks a class as a user action |
-| [`PulseEvent`](/api/interfaces#pulseevent) | Marks a class as a one-time side effect |
+| [`PulseViewModel`](/api/pulse-viewmodel) | Abstract base class holding UI state, handling actions, and emitting events |
+| [`PulseContent`](/api/composables#pulsecontent) | Composable that observes a ViewModel and exposes state and action dispatch |
+| [`PulseState`](/api/interfaces#pulsestate) | Marker interface for UI state |
+| [`PulseAction`](/api/interfaces#pulseaction) | Marker interface for user actions |
+| [`PulseEvent`](/api/interfaces#pulseevent) | Marker interface for one-time UI events |
 
 ## Desktop
 
-These are in `mvi-desktop` only.
+Available in `mvi-desktop` only.
 
 | Declaration | Description |
 |---|---|
-| [`PulseContainer`](/api/pulse-container) | Coordinates the ViewModels of a window |
-| [`PulseHost`](/api/composables#pulsehost) | Scopes a Container to a subtree; enables refresh and broadcast callbacks |
-| [`PulseBroadcast`](/api/interfaces#pulsebroadcast) | Marks a class as a Container broadcast message |
-| [`PulseUnicast`](/api/interfaces#pulseunicast) | Marks a class as a child-to-parent unicast message |
+| [`PulseContainer`](/api/pulse-container) | Coordinates multiple ViewModels via broadcast, unicast, and refresh |
+| [`PulseHost`](/api/composables#pulsehost) | Scopes a Container to a Compose subtree and exposes `onRefresh` / `onBroadcast` |
+| [`PulseBroadcast`](/api/interfaces#pulsebroadcast) | Marker interface for Container-to-ViewModel broadcast messages |
+| [`PulseUnicast`](/api/interfaces#pulseunicast) | Marker interface for ViewModel-to-Container unicast messages |
 
 ## Extension
 
-Navigation 3 support is optional and works the same on every platform: `navigation-desktop` for the desktop and `navigation-mobile` for Android and iOS. `rememberPulseContainer` is in `navigation-desktop` only, since mobile has no Container.
+Optional Navigation 3 helpers in `navigation-desktop` and `navigation-mobile`. `rememberPulseContainer` is available in `navigation-desktop` only.
 
 | Declaration | Description |
 |---|---|
-| [`rememberPulseViewModel`](/api/navigation3#rememberpulseviewmodel) | ViewModel scoped to a `ViewModelStoreOwner` |
-| [`rememberPulseNavEntryDecorators`](/api/navigation3#rememberpulsenaventrydecorators) | `NavDisplay` decorators that scope ViewModels to a back stack entry |
-| [`rememberPulseContainer`](/api/navigation3#rememberpulsecontainer) | Container scoped to a `ViewModelStoreOwner` (desktop only) |
+| [`rememberPulseViewModel`](/api/navigation3#rememberpulseviewmodel) | Creates or retrieves a `PulseViewModel` scoped to the current `ViewModelStoreOwner` |
+| [`rememberPulseNavEntryDecorators`](/api/navigation3#rememberpulsenaventrydecorators) | Returns `NavDisplay` entry decorators for saveable state and per-entry ViewModel scoping |
+| [`rememberPulseContainer`](/api/navigation3#rememberpulsecontainer) | Creates or retrieves a `PulseContainer` scoped to the current `ViewModelStoreOwner` (desktop only) |

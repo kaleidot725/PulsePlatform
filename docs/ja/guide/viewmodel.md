@@ -1,28 +1,29 @@
 # ViewModel
 
-`PulseViewModel` はライブラリの中核となる構成要素です。自分が受け持つ UI の部分、つまりデスクトップでは Content、モバイルでは Screen の UI 状態を持ちます。どちらでも同じクラスですが、デスクトップ版は Container と共有する Broadcast と Unicast のために型パラメータを 2 つ多く取り、それを使う `onReceive` と `unicast` を持ちます。
+`PulseViewModel` は、デスクトップの Content またはモバイルの Screen の状態管理・Action 処理・Event 発行を担う抽象基底クラスです。`androidx.lifecycle.ViewModel` を継承しているため、ライフサイクルは `ViewModelStoreOwner` が管理します。
 
-## ViewModel を作る
+デスクトップ（`mvi-desktop`）では Container 連携のため 5 つの型パラメータを持ち、モバイル（`mvi-mobile`）では 3 つ（`UiState`、`UiAction`、`Event`）を持ちます。
 
-型パラメータを指定して `PulseViewModel` を継承します。デスクトップでは 5 つ、モバイルでは 3 つです。
+## ViewModel の作成
 
 ```kotlin
+// デスクトップ（mvi-desktop）
 class MyViewModel : PulseViewModel<MyState, MyAction, MyEvent, MyBroadcast, MyUnicast>(
     initialUiState = MyState(),
 ) {
-    override fun onSetup() { /* ここでコルーチンを開始する */ }
-    override fun onAction(uiAction: MyAction) { /* ユーザーの意図を処理する */ }
-    override fun onReceive(broadcast: MyBroadcast) { /* Broadcast に反応する */ }
+    override fun onSetup() { /* コルーチンを開始 */ }
+    override fun onAction(uiAction: MyAction) { /* Action を処理 */ }
+    override fun onReceive(broadcast: MyBroadcast) { /* Broadcast を処理 */ }
 }
 ```
 
 ```kotlin
-// モバイル
+// モバイル（mvi-mobile）
 class MyViewModel : PulseViewModel<MyState, MyAction, MyEvent>(
     initialUiState = MyState(),
 ) {
-    override fun onSetup() { /* ここでコルーチンを開始する */ }
-    override fun onAction(uiAction: MyAction) { /* ユーザーの意図を処理する */ }
+    override fun onSetup() { /* コルーチンを開始 */ }
+    override fun onAction(uiAction: MyAction) { /* Action を処理 */ }
 }
 ```
 
@@ -30,12 +31,12 @@ class MyViewModel : PulseViewModel<MyState, MyAction, MyEvent>(
 
 ### `onSetup()`
 
-`PulseContent` が ViewModel を最初に観測したときに一度だけ呼ばれます。リポジトリの Flow のような長時間動くコルーチンの開始に使います。
+`PulseContent` がこの ViewModel を初めて監視したときに 1 度だけ呼ばれます。Repository の `Flow` 購読などの初期処理を記述します。
 
 ::: tip
-寿命はコンポジションではなく、ViewModel を保持する `ViewModelStoreOwner` に従います。コンポジションが再起動しても、別の destination に覆われても、サブツリーが Refresh されても、状態は保持され `onSetup()` は繰り返されません。オーナーが破棄されたときにスコープがキャンセルされます。
+ViewModel は `ViewModelStoreOwner` に保持されるため、再コンポジション・別画面の一時的な上書き・`Container.refresh()` が起きても状態は維持され、`onSetup()` は再実行されません。オーナーがクリアされると `onCleared()` から `coroutineScope` がキャンセルされます。
 
-ViewModel を 1 つの destination に紐づける方法は [Navigation 3](/ja/guide/navigation3) を参照してください。
+バックスタックエントリ単位でスコープする方法は [Navigation 3](/ja/guide/navigation3) を参照してください。
 :::
 
 ```kotlin
@@ -50,7 +51,7 @@ override fun onSetup() {
 
 ### `onAction(uiAction)`
 
-UI が Action を発行するたびに呼ばれます。ブロックしないよう、非同期処理はコルーチンを起動して行います。
+UI から Action が送られるたびに呼ばれます。ブロッキング処理は行わず、非同期処理は `coroutineScope.launch` で実行してください。
 
 ```kotlin
 override fun onAction(uiAction: MyAction) {
@@ -65,7 +66,7 @@ override fun onAction(uiAction: MyAction) {
 
 ### `onReceive(broadcast)`
 
-デスクトップだけのものです。親の Container が Broadcast を届けたときに呼ばれます。状態の更新や Event の発行ができます。
+*デスクトップ専用。* 親の `PulseContainer` から Broadcast を受け取ったときに呼ばれます。
 
 ```kotlin
 override fun onReceive(broadcast: MyBroadcast) {
@@ -76,42 +77,44 @@ override fun onReceive(broadcast: MyBroadcast) {
 }
 ```
 
-## 状態を更新する
+## 状態の更新
 
-`update { }` で次の不変な状態を生成します。ラムダは現在の状態を `this` として受け取ります。
+`update { }` で不変な新しい State を返します。ラムダのレシーバ `this` が現在の State です。
 
 ```kotlin
 update { copy(count = count + 1, isLoading = false) }
 ```
 
-## Event を発行する
+## イベントの発行
 
-`event()` で一度きりの副作用を UI に送ります。
+`event()` で UI へ単発の副作用を通知します。
 
 ```kotlin
 event(MyEvent.NavigateTo(Screen.Detail))
 event(MyEvent.ShowError("Something went wrong"))
 ```
 
-## 現在の状態を参照する
+内部的にバッファ付き `Channel`（容量 64、溢れた場合は古いものから破棄）を使用しているため、`event()` はサスペンドせず、コレクタ不在時に発行されたイベントもキューに保持されます。
 
-`currentState` で最新の状態スナップショットを同期的に読めます。
+## 現在状態の取得
+
+同期的に最新の State を参照したい場合は `currentState`（`state.value` のショートハンド）を使用します。
 
 ```kotlin
 override fun onAction(uiAction: MyAction) {
-    if (currentState.isLoading) return  // ガード
+    if (currentState.isLoading) return
     coroutineScope.launch { /* ... */ }
 }
 ```
 
-## ライフサイクルを自前で扱う
+## ライフサイクルを手動で管理する
 
-`PulseContent` は、ViewModel がどう作られたかに関係なく `onSetup()` を実行します。変わるのは後始末です。`close()` を呼ぶのは `onCleared()` で、それを呼ぶのは `ViewModelStore` だけです。
+`onSetup()` は生成方法に関係なく `PulseContent` が呼び出しますが、終了時の `close()` は `ViewModelStore` からの `onCleared()` でのみ自動実行されます。
 
-ViewModel を素の `remember` で持つと誰も破棄しないので、自分でキャンセルしてください。Container も同様です。
+`ViewModelStore` を使わずに通常の `remember` で ViewModel や Container を保持する場合は、`DisposableEffect` で明示的にキャンセル・クローズしてください。
 
 ::: warning
-この場合、ViewModel はこのコンポジションと同じ長さだけ生きます。離れて戻ってくると新しいインスタンスが作られ、状態は失われます。それが問題になるなら `navigation-desktop` を追加してください。
+`remember` のみで保持した ViewModel はコンポジションと同じ寿命になり、画面を離れて再生成されると状態が失われます。状態を維持したい場合は `navigation-desktop` / `navigation-mobile` または `viewModel()` を使用してください。
 :::
 
 ```kotlin

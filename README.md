@@ -9,41 +9,34 @@
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![](https://jitpack.io/v/kaleidot725/PulsePlatform.svg)](https://jitpack.io/#kaleidot725/PulsePlatform)
 
-PulsePlatform is a framework for building desktop and mobile apps with AI agents. You bring the
-idea, an agent writes the app, and PulsePlatform keeps the code it writes the right code, so the idea
-takes shape as an app that still holds together as it grows. Its **rules** are tests your project
-runs: they check how each feature is split, how state and messages are declared, how repositories
-hand out data, which module depends on which, and where the text comes from. A failure names the
-file and says what to move where, so the agent fixes it the way it fixes a compile error. Its
-**library** holds the pieces the rules expect, so the right structure is also the easy one to write.
-It is built on Compose Multiplatform: desktop apps run on the JVM, and Android and iOS apps share
-their Kotlin.
+PulsePlatform is an executable architecture rule set and Kotlin MVI library for building desktop (JVM) and mobile (Android and iOS) apps with Compose Multiplatform.
 
-Read [What is PulsePlatform?](https://kaleidot725.github.io/PulsePlatform/guide/) for the idea behind it.
+- **Architecture rules (`architecture`)** — [Konsist](https://docs.konsist.lemonappdev.com/) assertions that run in your unit tests to validate feature structure, state/message types, repository APIs, Clean Architecture module dependencies, Koin wiring, and string resources. Every violation fails with the exact file and fix instructions, allowing both developers and AI agents to resolve issues like compiler errors.
+- **MVI & Navigation libraries (`mvi-*`, `navigation-*`)** — Lightweight MVI building blocks (`PulseViewModel`, `PulseContainer`, `PulseContent`, `PulseHost`) and optional Navigation 3 helpers designed around those conventions.
+
+Read [What is PulsePlatform?](https://kaleidot725.github.io/PulsePlatform/guide/) for a full overview.
 
 ![demo](docs/demo.png)
 
-## What you get
+## Artifacts
 
-A desktop app and a mobile app are two products, each shaped for how it is used. Use the rules on
-every platform, and the MVI artifact for your target. A desktop window shows
-several panels at once, so a feature is a **host** that lays out **contents**, each binding its own
-ViewModel, with a **Container** carrying messages between them. A phone shows one screen at a time,
-so a mobile feature is one **screen** binding one ViewModel. On both, **sections** and
-**components** take data and callbacks only.
+PulsePlatform treats desktop and mobile as separate UI products that share `core` modules (`domain`, `data`, `designsystem`, `ui`):
 
-| Artifact | Role | Platforms |
+- **Desktop (`mvi-desktop`)** — Multi-pane windows composed of a **Host**, **Contents** (each bound to its own `PulseViewModel`), and a `PulseContainer` for Broadcast, Unicast, and Refresh.
+- **Mobile (`mvi-mobile`)** — Single-screen navigation with one **Screen** bound to one `PulseViewModel` per feature.
+- **Shared UI model** — Pure, previewable **Sections** and **Components** that take only plain data and callbacks.
+
+| Artifact | Purpose | Platforms |
 |---|---|---|
-| `architecture` | the rules, as [Konsist](https://docs.konsist.lemonappdev.com/) assertions for your tests | checks desktop and mobile code |
-| `mvi-desktop` | `PulseViewModel`, `PulseContent`, and the `PulseContainer` and `PulseHost` that let a window's contents work together | desktop |
-| `mvi-mobile` | `PulseViewModel` and `PulseContent`, one ViewModel per screen | Android, iOS |
-| `navigation-desktop` | ties ViewModels and Containers to a Navigation 3 back stack entry | desktop |
-| `navigation-mobile` | ties ViewModels to a Navigation 3 back stack entry | Android, iOS |
+| `architecture` | Konsist architecture assertions | Runs on JVM; inspects desktop and mobile sources |
+| `mvi-desktop` | `PulseViewModel`, `PulseContainer`, `PulseHost`, `PulseContent`, and 5 marker interfaces | Desktop (JVM) |
+| `mvi-mobile` | `PulseViewModel`, `PulseContent`, and 3 marker interfaces | Android, iOS |
+| `navigation-desktop` | Navigation 3 integration (`rememberPulseViewModel`, `rememberPulseContainer`, `rememberPulseNavEntryDecorators`) | Desktop (JVM) |
+| `navigation-mobile` | Navigation 3 integration (`rememberPulseViewModel`, `rememberPulseNavEntryDecorators`) | Android, iOS |
 
 ## Installation
 
-Add JitPack to `settings.gradle.kts`, then the artifacts for your platform, replacing `<version>`
-with a tag from [Releases](https://github.com/kaleidot725/PulsePlatform/releases).
+Add JitPack to `settings.gradle.kts`, then add the artifacts for your target platform. Replace `<version>` with a tag from [Releases](https://github.com/kaleidot725/PulsePlatform/releases).
 
 ```kotlin
 // settings.gradle.kts
@@ -53,14 +46,14 @@ dependencyResolutionManagement {
     }
 }
 
-// build.gradle.kts — desktop
+// build.gradle.kts (Desktop)
 dependencies {
     implementation("com.github.kaleidot725.PulsePlatform:mvi-desktop:<version>")
     implementation("com.github.kaleidot725.PulsePlatform:navigation-desktop:<version>")
     testImplementation("com.github.kaleidot725.PulsePlatform:architecture:<version>")
 }
 
-// build.gradle.kts — mobile (Compose Multiplatform)
+// build.gradle.kts (Mobile — Compose Multiplatform)
 kotlin {
     sourceSets {
         commonMain.dependencies {
@@ -69,6 +62,7 @@ kotlin {
         }
     }
 }
+
 dependencies {
     testImplementation("com.github.kaleidot725.PulsePlatform:architecture:<version>")
 }
@@ -83,15 +77,9 @@ dependencies {
 | Compose Multiplatform | 1.6+ |
 | Android | `minSdk` 26 |
 
-## The rules
+## Architecture rules
 
-One test runs the rules over the whole project. Desktop apps call `assertPulseMviConventions()`,
-mobile apps `assertPulseMobileConventions()`, and the other groups are shared. An app on both is two
-products under `desktop/` and `mobile/`, checked with `PulseModuleLayout.DesktopAndMobile` and
-`assertPulseProductConventions()`, as
-[Desktop and mobile](https://kaleidot725.github.io/PulsePlatform/guide/rules/modules#desktop-and-mobile)
-describes. Point your agent at the test from `CLAUDE.md` or `AGENTS.md`, as
-[Building with AI agents](https://kaleidot725.github.io/PulsePlatform/guide/ai-agents) describes.
+Run the rules from a single unit test. Use `assertPulseMviConventions()` on desktop, `assertPulseMobileConventions()` on mobile, or `PulseModuleLayout.DesktopAndMobile` with `assertPulseProductConventions()` for multi-product projects (see [Desktop and mobile](https://kaleidot725.github.io/PulsePlatform/guide/rules/modules#desktop-and-mobile)). Reference this test in `AGENTS.md` or `CLAUDE.md` so AI agents verify their changes automatically (see [Building with AI agents](https://kaleidot725.github.io/PulsePlatform/guide/ai-agents)).
 
 ```kotlin
 class PulsePlatformConventionTest {
@@ -107,12 +95,9 @@ class PulsePlatformConventionTest {
 }
 ```
 
-## A screen
+## Quick example
 
-On mobile, a screen binds its ViewModel with `PulseContent` and hands the state to a section. The
-desktop does the same in each content, under a host. The quick starts walk through both:
-[desktop](https://kaleidot725.github.io/PulsePlatform/guide/getting-started) and
-[mobile](https://kaleidot725.github.io/PulsePlatform/guide/getting-started-mobile).
+On mobile, a Screen binds its `PulseViewModel` with `PulseContent` and delegates rendering to a pure Section. On desktop, each Content does the same under a Host. See the [Desktop quick start](https://kaleidot725.github.io/PulsePlatform/guide/getting-started) and [Mobile quick start](https://kaleidot725.github.io/PulsePlatform/guide/getting-started-mobile) for complete walkthroughs.
 
 ```kotlin
 class CounterViewModel : PulseViewModel<CounterState, CounterAction, CounterEvent>(
@@ -137,30 +122,28 @@ fun CounterScreen() {
 
 ## Documentation
 
-**[kaleidot725.github.io/PulsePlatform](https://kaleidot725.github.io/PulsePlatform/)** (English and Japanese).
+Full documentation is available at **[kaleidot725.github.io/PulsePlatform](https://kaleidot725.github.io/PulsePlatform/)** (English and Japanese).
 
 | Topic | Page |
 |---|---|
-| The idea | [What is PulsePlatform?](https://kaleidot725.github.io/PulsePlatform/guide/) |
-| The rules | [Rules](https://kaleidot725.github.io/PulsePlatform/guide/rules/) |
+| Overview | [What is PulsePlatform?](https://kaleidot725.github.io/PulsePlatform/guide/) |
+| Rules | [Rules](https://kaleidot725.github.io/PulsePlatform/guide/rules/) |
 | AI agents | [Building with AI agents](https://kaleidot725.github.io/PulsePlatform/guide/ai-agents) |
 | Desktop | [Host and Container](https://kaleidot725.github.io/PulsePlatform/guide/container) |
-| Mobile | [Screens](https://kaleidot725.github.io/PulsePlatform/guide/mobile) |
-| Both | [Navigation 3](https://kaleidot725.github.io/PulsePlatform/guide/navigation3) |
+| Mobile | [Mobile screens](https://kaleidot725.github.io/PulsePlatform/guide/mobile) |
+| Navigation | [Navigation 3](https://kaleidot725.github.io/PulsePlatform/guide/navigation3) |
 
 ## Demo
 
-The `demo` directory is a small multi-module desktop app built the way the rules expect, and it
-passes all of them. Four areas share one Container, and a tap on one spreads to the two it shares
-an edge with. The counts are kept in a DataStore, so they survive a restart.
+The `demo/` directory contains a multi-module Compose Desktop app that conforms to all PulsePlatform architecture rules. Four grid areas share a single `PulseContainer`, and tapping an area broadcasts updates to its neighbors while persisting counts with DataStore.
 
-| Module | Holds |
+| Module | Contents |
 |---|---|
-| `demo/app` | the window, the back stack, and every Koin module |
-| `demo/feature/count` | the host, its content, section and components, the ViewModel, and its text in English and Japanese |
-| `demo/core/domain` | the areas and the neighbour rule in `model`, the repository interface in `repository`, and the one use case with work of its own in `usecase` |
-| `demo/core/data` | the DataStore-backed repository in `repository`, and the data source in front of DataStore in `local` |
-| `demo/core/designsystem` | the theme, the card and the buttons, one package per kind |
+| `demo/app` | Desktop window, Navigation 3 back stack, and all Koin modules |
+| `demo/feature/count` | Host, Content, Section, Components, ViewModel, and English/Japanese string resources |
+| `demo/core/domain` | Entities and neighbor rules (`model`), repository interface (`repository`), and use case (`usecase`) |
+| `demo/core/data` | DataStore-backed repository (`repository`) and local data source (`local`) |
+| `demo/core/designsystem` | Theme, cards, and buttons organized into one package per kind |
 
 ```bash
 ./gradlew :demo:app:run
@@ -168,7 +151,7 @@ an edge with. The counts are kept in a DataStore, so they survive a restart.
 
 ## License
 
-```
+```text
 Copyright 2026 kaleidot725
 
 Licensed under the Apache License, Version 2.0 (the "License");

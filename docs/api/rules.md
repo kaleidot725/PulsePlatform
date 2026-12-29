@@ -1,8 +1,8 @@
 # Rules
 
-Everything on this page lives in the `architecture` artifact. The package is `jp.kaleidot725.pulse.architecture`, and every declaration is an extension of Konsist's `KoScope`.
+All declarations on this page belong to `jp.kaleidot725.pulse.architecture` in the `architecture` artifact and are defined as extensions on Konsist's `KoScope` (except `PulseModuleLayout` and `KoFileDeclaration.pulseModule`).
 
-For what the checks mean and why they exist, see the [Rules guide](/guide/rules/).
+For conceptual explanations and examples, see the [Rules guide](/guide/rules/).
 
 ## assertPulseMviConventions
 
@@ -10,7 +10,7 @@ For what the checks mean and why they exist, see the [Rules guide](/guide/rules/
 fun KoScope.assertPulseMviConventions()
 ```
 
-Runs the twelve checks that follow, from `assertStatesAreDataTypes` to `assertSectionsAndComponentsHavePreviews`, in order. A composable counts as a view only when it returns nothing; one that returns a value, such as a label read with `stringResource`, is skipped by every view check. The first failing check throws, so a run reports one problem at a time.
+Runs all twelve desktop UI checks in order (`assertStatesAreDataTypes` through `assertSectionsAndComponentsHavePreviews`). Composables that return a non-`Unit` value are ignored by view checks. Fails fast on the first violated rule.
 
 ## assertStatesAreDataTypes
 
@@ -18,14 +18,14 @@ Runs the twelve checks that follow, from `assertStatesAreDataTypes` to `assertSe
 fun KoScope.assertStatesAreDataTypes()
 ```
 
-Requires every class and object implementing `PulseState` to carry the `data` modifier.
+Requires every class and object implementing `PulseState` to have the `data` modifier.
 
-### Failure message
+### Failure messages
 
 | Declaration | Message |
 |---|---|
-| class | Add `data` so equal states compare equal and Compose can skip the recomposition |
-| object | Add `data` so the object prints and compares as a state rather than as an identity |
+| `class` | Add `data` so equal states compare equal and Compose can skip the recomposition. |
+| `object` | Add `data` so the object prints and compares as a state rather than as an identity. |
 
 ## assertMessagesAreSealedOrDataTypes
 
@@ -33,7 +33,7 @@ Requires every class and object implementing `PulseState` to carry the `data` mo
 fun KoScope.assertMessagesAreSealedOrDataTypes()
 ```
 
-Requires the type that implements `PulseAction`, `PulseEvent`, `PulseBroadcast` or `PulseUnicast` to be a `sealed class`, and every case inside it to be a `data class` or `data object`. A case may be a `sealed class` of its own, and its cases are held to the same rule. A message with a single case may instead be one `data class` or `data object` that implements the marker directly. An interface, including a sealed interface, or a class or object without `data` implementing a marker directly is reported.
+Requires every type implementing `PulseAction`, `PulseEvent`, `PulseBroadcast`, or `PulseUnicast` to be a `sealed class` whose cases are `data class` or `data object` (nested `sealed class` groupings are checked recursively), or a single `data class`/`data object`. Interfaces (including `sealed interface`) are disallowed.
 
 ## assertStatesAndMessagesLiveInContracts
 
@@ -41,7 +41,7 @@ Requires the type that implements `PulseAction`, `PulseEvent`, `PulseBroadcast` 
 fun KoScope.assertStatesAndMessagesLiveInContracts()
 ```
 
-Requires every class, object or interface that implements `PulseState`, `PulseAction`, `PulseEvent`, `PulseBroadcast` or `PulseUnicast` directly to be in a file whose name ends with `Contracts`, in the package of a `PulseViewModel` or `PulseContainer` subclass. Cases nested inside a sealed message are not checked on their own.
+Requires every direct implementation of `PulseState`, `PulseAction`, `PulseEvent`, `PulseBroadcast`, or `PulseUnicast` to reside in a file named `…Contracts.kt` in the same package as a `PulseViewModel` or `PulseContainer` subclass.
 
 ## assertViewModelsAndContainersAreNamedAfterTheirBase
 
@@ -49,7 +49,7 @@ Requires every class, object or interface that implements `PulseState`, `PulseAc
 fun KoScope.assertViewModelsAndContainersAreNamedAfterTheirBase()
 ```
 
-Requires a `PulseViewModel` subclass to have a name ending in `ViewModel`, and a `PulseContainer` subclass to have a name ending in `Container`.
+Requires `PulseViewModel` subclasses to end with `ViewModel` and `PulseContainer` subclasses to end with `Container`.
 
 ## assertViewModelsHoldTheirDataInTheirState
 
@@ -57,7 +57,7 @@ Requires a `PulseViewModel` subclass to have a name ending in `ViewModel`, and a
 fun KoScope.assertViewModelsHoldTheirDataInTheirState()
 ```
 
-Requires every `PulseViewModel` and `PulseContainer` subclass to declare no `var` property.
+Requires `PulseViewModel` and `PulseContainer` subclasses to declare no `var` properties.
 
 ## assertViewModelsLiveInContents
 
@@ -65,7 +65,7 @@ Requires every `PulseViewModel` and `PulseContainer` subclass to declare no `var
 fun KoScope.assertViewModelsLiveInContents()
 ```
 
-Requires every `PulseViewModel` subclass to be in a package with a `content` segment and with neither a `section` nor a `component` segment.
+Requires every `PulseViewModel` subclass to reside under a `content` package, outside `section` and `component`.
 
 ## assertContainersLiveAtTheFeatureRoot
 
@@ -73,7 +73,7 @@ Requires every `PulseViewModel` subclass to be in a package with a `content` seg
 fun KoScope.assertContainersLiveAtTheFeatureRoot()
 ```
 
-Requires every `PulseContainer` subclass to be in a feature root, a package that a `content` package sits in.
+Requires every `PulseContainer` subclass to reside at a feature root (a package directly containing a `content` package).
 
 ## assertHostsComposeContents
 
@@ -81,7 +81,7 @@ Requires every `PulseContainer` subclass to be in a feature root, a package that
 fun KoScope.assertHostsComposeContents()
 ```
 
-Requires every file with a composable in a feature root — a host — to have a name ending in `Host`, and not to call `PulseContent`.
+Requires every file with a view composable at a feature root to be named `…Host` and not call `PulseContent(`.
 
 ## assertFeaturePackagesHaveARole
 
@@ -89,7 +89,7 @@ Requires every file with a composable in a feature root — a host — to have a
 fun KoScope.assertFeaturePackagesHaveARole()
 ```
 
-Requires every file inside a feature, below its root, to be under a `content`, `section` or `component` package, whether it holds a composable or not. Files under a `build/generated` directory are skipped.
+Requires every non-generated file below a desktop feature root to reside under `content`, `section`, or `component`. Files under `build/generated/` are skipped.
 
 ## assertViewsHaveARole
 
@@ -98,7 +98,7 @@ Requires every file inside a feature, below its root, to be under a `content`, `
 fun KoScope.assertViewsHaveARole()
 ```
 
-Deprecated in favour of `assertFeaturePackagesHaveARole`, and no longer run by `assertPulseMviConventions`. Requires every file with a composable inside a feature, below its root, to be under a `content`, `section` or `component` package.
+Deprecated in favor of `assertFeaturePackagesHaveARole()` and no longer invoked by `assertPulseMviConventions()`. Checks only files containing composables below a feature root.
 
 ## assertContentsBindAViewModel
 
@@ -106,7 +106,7 @@ Deprecated in favour of `assertFeaturePackagesHaveARole`, and no longer run by `
 fun KoScope.assertContentsBindAViewModel()
 ```
 
-Requires every file with a composable under a `content` package, outside its `section` and `component` packages, to call `PulseContent`.
+Requires every file with a view composable under `content` (outside `section` and `component`) to call `PulseContent(`.
 
 ## assertSectionsAndComponentsArePure
 
@@ -114,7 +114,7 @@ Requires every file with a composable under a `content` package, outside its `se
 fun KoScope.assertSectionsAndComponentsArePure()
 ```
 
-Requires every composable under a `section` or `component` package to take no parameter whose type name ends in `ViewModel` or `Container`, and the file to call neither `PulseContent` nor `PulseHost`.
+Requires composables under `section` or `component` to accept no parameter whose type name ends with `ViewModel` or `Container`, and their files to call neither `PulseContent(` nor `PulseHost(`.
 
 ## assertSectionsAndComponentsHavePreviews
 
@@ -122,7 +122,7 @@ Requires every composable under a `section` or `component` package to take no pa
 fun KoScope.assertSectionsAndComponentsHavePreviews()
 ```
 
-Requires every public composable under a `section` or `component` package to have a function annotated `@Preview` — from any package, or a multipreview annotation whose name starts with `Preview` — named `<Name>_Preview` or `<Name>_Preview_<Condition>`. Previews are looked for across the whole scope. Private composables and the previews themselves are skipped.
+Requires every public, non-preview view composable under `section` or `component` to have a matching preview function annotated with `@Preview` (or any annotation whose simple name starts with `Preview`) named `<Name>_Preview` or `<Name>_Preview_<Condition>`. Previews are searched across the entire scope.
 
 ## assertPulseMobileConventions
 
@@ -130,7 +130,7 @@ Requires every public composable under a `section` or `component` package to hav
 fun KoScope.assertPulseMobileConventions()
 ```
 
-Runs the checks for an app built on `mvi-mobile`, in order: `assertStatesAreDataTypes`, `assertMessagesAreSealedOrDataTypes`, `assertStatesAndMessagesLiveInContracts`, `assertViewModelsAndContainersAreNamedAfterTheirBase`, `assertViewModelsHoldTheirDataInTheirState`, the three mobile checks that follow, `assertSectionsAndComponentsArePure` and `assertSectionsAndComponentsHavePreviews`. The first failing check throws.
+Runs the mobile UI conventions in order: `assertStatesAreDataTypes`, `assertMessagesAreSealedOrDataTypes`, `assertStatesAndMessagesLiveInContracts`, `assertViewModelsAndContainersAreNamedAfterTheirBase`, `assertViewModelsHoldTheirDataInTheirState`, `assertMobileFeaturesHaveOneViewModel`, `assertScreensBindTheirViewModel`, `assertMobileFeaturePackagesHaveARole`, `assertSectionsAndComponentsArePure`, and `assertSectionsAndComponentsHavePreviews`.
 
 ## assertMobileFeaturesHaveOneViewModel
 
@@ -138,7 +138,7 @@ Runs the checks for an app built on `mvi-mobile`, in order: `assertStatesAreData
 fun KoScope.assertMobileFeaturesHaveOneViewModel()
 ```
 
-Requires every `PulseViewModel` subclass to be outside any `section`, `component` or `content` package, and to be the only one in its package.
+Requires every `PulseViewModel` subclass to reside outside `section`, `component`, and `content`, with at most one ViewModel per package.
 
 ## assertScreensBindTheirViewModel
 
@@ -146,7 +146,7 @@ Requires every `PulseViewModel` subclass to be outside any `section`, `component
 fun KoScope.assertScreensBindTheirViewModel()
 ```
 
-Requires every file with a composable at the root of a mobile feature to be named `…Screen` and to call `PulseContent`, and every `PulseViewModel` subclass to have such a file in its package.
+Requires every file with a view composable at a mobile feature root to be named `…Screen` and call `PulseContent(`, and requires every `PulseViewModel` to have such a screen in its package.
 
 ## assertMobileFeaturePackagesHaveARole
 
@@ -154,7 +154,7 @@ Requires every file with a composable at the root of a mobile feature to be name
 fun KoScope.assertMobileFeaturePackagesHaveARole()
 ```
 
-Requires every file below the root of a mobile feature to be under a `section` or `component` package. Files under `build/generated` are skipped.
+Requires every non-generated file below a mobile feature root to reside under `section` or `component`. Files under `build/generated/` are skipped.
 
 ## assertPulseProductConventions
 
@@ -162,7 +162,7 @@ Requires every file below the root of a mobile feature to be under a `section` o
 fun KoScope.assertPulseProductConventions(layout: PulseModuleLayout = PulseModuleLayout.DesktopAndMobile)
 ```
 
-Runs `assertPulseMviConventions` over the features of the desktop product and `assertPulseMobileConventions` over those of the mobile product, each product read from the layout. Apps, shared modules and features outside both products are not checked here; `assertAppsAndFeaturesBelongToAProduct` reports the last.
+Runs `assertPulseMviConventions()` on `desktop` features and `assertPulseMobileConventions()` on `mobile` features as classified by `layout`. Pair with `assertPulseModuleConventions(layout)` to catch misplaced features outside both products.
 
 ## assertPulseDomainConventions
 
@@ -170,7 +170,7 @@ Runs `assertPulseMviConventions` over the features of the desktop product and `a
 fun KoScope.assertPulseDomainConventions()
 ```
 
-Runs the two repository checks and the two use case checks below. A repository is a class or an interface whose name ends with `Repository`, and classes and interfaces are checked in one pass, so a failure names every offender at once. A use case is a class whose name ends with `UseCase`.
+Runs all four repository and use case checks below. Targets classes/interfaces whose names end with `Repository` and classes whose names end with `UseCase`.
 
 ## assertRepositoriesExposeFlowsOrStateFlows
 
@@ -178,7 +178,7 @@ Runs the two repository checks and the two use case checks below. A repository i
 fun KoScope.assertRepositoriesExposeFlowsOrStateFlows()
 ```
 
-Requires every public property of a repository to be typed as `Flow` or `StateFlow`. A property typed as a repository or as a function is exempt, and a property with no written type fails.
+Requires every public property of a repository to be explicitly typed as `Flow` or `StateFlow`. Properties typed as another `…Repository` or as a function type are exempt.
 
 ## assertRepositoriesReturnResultsFromOneShotCalls
 
@@ -186,7 +186,7 @@ Requires every public property of a repository to be typed as `Flow` or `StateFl
 fun KoScope.assertRepositoriesReturnResultsFromOneShotCalls()
 ```
 
-Requires every public function of a repository that returns a value to return a `Flow`, a `StateFlow`, or `com.github.michaelbull.result.Result`, recognised by its import or a fully qualified name. A function returning `Unit`, or with a block body and no written type, is a command and is not checked. An expression body with no written type fails.
+Requires every value-returning public function of a repository to return `Flow`, `StateFlow`, or `com.github.michaelbull.result.Result`. Functions returning `Unit` (or block-body functions with no return type) are treated as commands and skipped. Expression-body functions without an explicit return type fail.
 
 ## assertUseCasesLiveInTheUseCasePackage
 
@@ -194,7 +194,7 @@ Requires every public function of a repository that returns a value to return a 
 fun KoScope.assertUseCasesLiveInTheUseCasePackage()
 ```
 
-Requires every use case to be in a package with a `usecase` segment.
+Requires every `…UseCase` class to reside in a package containing a `usecase` segment.
 
 ## assertUseCasesDoMoreThanOneLine
 
@@ -202,7 +202,7 @@ Requires every use case to be in a package with a `usecase` segment.
 fun KoScope.assertUseCasesDoMoreThanOneLine()
 ```
 
-Requires every public function of a use case to have a body of more than one non-blank line. The body is what follows `=` for an expression body, or what sits between the braces for a block body. Private functions are not checked.
+Requires every public function of a `…UseCase` class to have more than one non-blank line in its body. Private functions are ignored.
 
 ## assertPulseModuleConventions
 
@@ -210,25 +210,25 @@ Requires every public function of a use case to have a body of more than one non
 fun KoScope.assertPulseModuleConventions(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid)
 ```
 
-Runs every module check below with the same layout. Dependencies are the modules a file imports from, found by mapping each package to the module that declares it. Files in a module no layer claims are not checked.
+Runs all module dependency, package, and product isolation checks below using `layout`. Dependencies are inferred from `import` statements. Modules unmatched by `layout` are ignored.
 
-| Assertion | Requires |
+| Assertion | Requirement |
 |---|---|
-| `assertNothingDependsOnTheApp(layout)` | no module imports from the app |
-| `assertFeaturesDoNotDependOnEachOther(layout)` | a feature imports from no other feature |
-| `assertCoreDoesNotDependOnFeatures(layout)` | no module outside the app and the features imports from a feature |
-| `assertDomainDependsOnNothing(layout)` | the domain imports only from support modules |
-| `assertDataDependsOnlyOnTheDomain(layout)` | the data layer imports only from the domain and support modules |
-| `assertDesignSystemDependsOnNothing(layout)` | the design system imports only from support modules |
-| `assertSharedUiDependsOnlyOnTheDomain(layout)` | the shared UI imports only from the domain, the design system, itself and support modules |
-| `assertFeaturesReachDataThroughTheDomain(layout)` | a feature imports nothing from the data layer |
-| `assertDomainIsFrameworkFree(layout)` | the domain imports nothing from `androidx.compose`, `androidx.lifecycle`, `jp.kaleidot725.pulse.mvi`, `jp.kaleidot725.pulse.navigation` or `jp.kaleidot725.pulse.architecture` |
-| `assertDomainIsSplitIntoItsPackages(layout)` | every domain file is in a package with a `model`, `repository` or `usecase` segment |
-| `assertDataIsSplitIntoItsPackages(layout)` | every data file is in a package with a `repository`, `local` or `model` segment |
-| `assertAppsAndFeaturesBelongToAProduct(layout)` | when the layout has products, every app and feature is under the directory of one |
-| `assertProductsDoNotDependOnEachOther(layout)` | a module of one product imports nothing from a module of the other |
-| `assertSharedModulesDoNotDependOnAProduct(layout)` | a module outside both products imports from neither |
-| `assertDesignSystemIsSplitByKind(layout)` | every design system file is in a package below the one named after the module's directory, and none of its packages is a catch-all such as `component`, `widget`, `composable` or `common` |
+| `assertNothingDependsOnTheApp(layout)` | No module imports from `app` |
+| `assertFeaturesDoNotDependOnEachOther(layout)` | Features do not import from other features |
+| `assertCoreDoesNotDependOnFeatures(layout)` | Core modules do not import from features |
+| `assertDomainDependsOnNothing(layout)` | `domain` imports only from `support` |
+| `assertDataDependsOnlyOnTheDomain(layout)` | `data` imports only from `domain` and `support` |
+| `assertDesignSystemDependsOnNothing(layout)` | `designSystem` imports only from `support` |
+| `assertSharedUiDependsOnlyOnTheDomain(layout)` | `sharedUi` imports only from `domain`, `designSystem`, itself, and `support` |
+| `assertFeaturesReachDataThroughTheDomain(layout)` | Features do not import from `data` |
+| `assertDomainIsFrameworkFree(layout)` | `domain` does not import from `androidx.compose.`, `androidx.lifecycle.`, `jp.kaleidot725.pulse.mvi.`, `jp.kaleidot725.pulse.navigation.`, or `jp.kaleidot725.pulse.architecture.` |
+| `assertDomainIsSplitIntoItsPackages(layout)` | Every `domain` file resides in a `model`, `repository`, or `usecase` package |
+| `assertDataIsSplitIntoItsPackages(layout)` | Every `data` file resides in a `repository`, `local`, or `model` package |
+| `assertDesignSystemIsSplitByKind(layout)` | Every `designSystem` file resides below the module root package and outside catch-all packages (`component`, `components`, `widget`, `widgets`, `composable`, `composables`, `common`) |
+| `assertAppsAndFeaturesBelongToAProduct(layout)` | When `layout` defines products, every `app` and `feature` resides under `desktop` or `mobile` |
+| `assertProductsDoNotDependOnEachOther(layout)` | `desktop` modules do not import from `mobile` modules, and vice versa |
+| `assertSharedModulesDoNotDependOnAProduct(layout)` | Shared modules outside both products do not import from either product |
 
 ## PulseModuleLayout
 
@@ -251,9 +251,9 @@ data class PulseModuleLayout(
 }
 ```
 
-Maps module directories to layers. Each pattern is matched against the end of a module's directory, the one above `src`, with `*` standing for exactly one directory. Layers are tried in the order declared, so the first that claims a module wins. A trailing `api` or `impl` directory belongs to the feature above it. `NowInAndroid` is the default.
+Maps module directories (the path segment above `src/`) to architectural layers and products. Patterns match the end of the directory path, with `*` matching a single directory segment. Layers are evaluated in declaration order (first match wins). Trailing `/api` and `/impl` directories are grouped into the parent feature.
 
-`desktop` and `mobile` name the directories of two products. A module belongs to a product when one of its patterns matches the directory directly above the part a layer matched, as `desktop` does above `feature/music` in `desktop/feature/music`. A module under neither is shared, and with both lists empty the project has one product. `DesktopAndMobile` is `NowInAndroid` with `desktop = listOf("desktop")` and `mobile = listOf("mobile")`.
+`desktop` and `mobile` specify product directory prefixes directly above a matched layer (for example, `desktop` above `feature/music` in `desktop/feature/music`). Modules matching neither are treated as shared. `DesktopAndMobile` sets `desktop = listOf("desktop")` and `mobile = listOf("mobile")`.
 
 ## pulseModule
 
@@ -261,7 +261,7 @@ Maps module directories to layers. Each pattern is matched against the end of a 
 fun KoFileDeclaration.pulseModule(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid): String?
 ```
 
-Names the module a file belongs to as the part of its directory a pattern matched — `core/data` or `feature/counter` — with its product's directory in front when it has one, as in `desktop/feature/counter`. Returns null when no layer claims it.
+Returns the matched module name (e.g., `core/data`, `feature/counter`, or `desktop/feature/counter`), or `null` if no layer matches.
 
 ## assertPulseKoinConventions
 
@@ -269,7 +269,7 @@ Names the module a file belongs to as the part of its directory a pattern matche
 fun KoScope.assertPulseKoinConventions(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid)
 ```
 
-Runs the Koin check below. A project without Koin passes.
+Runs `assertKoinModulesLiveInTheApp(layout)`. Passes automatically in projects without Koin.
 
 ## assertKoinModulesLiveInTheApp
 
@@ -277,7 +277,7 @@ Runs the Koin check below. A project without Koin passes.
 fun KoScope.assertKoinModulesLiveInTheApp(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid)
 ```
 
-Requires every file that imports `org.koin.dsl.module` or `org.koin.core.annotation.Module` to be in the app layer of the layout. Files in a module no layer claims are not checked.
+Requires every file importing `org.koin.dsl.module`, `org.koin.dsl.*`, `org.koin.core.annotation.Module`, or `org.koin.core.annotation.*` (within a matched layer) to belong to the `app` layer.
 
 ## assertPulseResourceConventions
 
@@ -285,7 +285,7 @@ Requires every file that imports `org.koin.dsl.module` or `org.koin.core.annotat
 fun KoScope.assertPulseResourceConventions(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid)
 ```
 
-Runs the two resource checks below.
+Runs `assertDomainHoldsNoText(layout)` and `assertComposablesTakeTextFromResources()`.
 
 ## assertDomainHoldsNoText
 
@@ -293,7 +293,7 @@ Runs the two resource checks below.
 fun KoScope.assertDomainHoldsNoText(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid)
 ```
 
-Requires no string literal in a domain file to contain a letter once its `$value` and `${expression}` templates are taken out. Comments are skipped. Files in a module no layer claims are not checked.
+Requires that no string literal in a `domain` file contains a letter after stripping `$var` and `${expr}` templates (comments are ignored).
 
 ## assertComposablesTakeTextFromResources
 
@@ -301,46 +301,46 @@ Requires no string literal in a domain file to contain a letter once its `$value
 fun KoScope.assertComposablesTakeTextFromResources()
 ```
 
-Requires every composable that is not a `@Preview` to hand no string literal with a letter in it to `Text(…)` or to a `text`, `title`, `label`, `placeholder` or `contentDescription` argument. Templates are taken out first, so a literal that only places values passes.
+Requires that no non-`@Preview` composable passes a string literal containing letters to `Text(…)` or to a `text`, `title`, `label`, `placeholder`, or `contentDescription` argument.
 
 ## Queries
 
-The queries are the building blocks of the assertions above, and of rules a project writes itself. The type queries return the declarations that extend or implement the matching type directly; the view queries return files, since a role belongs to a file's package rather than to one function.
+All underlying Konsist queries are public for writing custom project rules:
 
 | Query | Returns |
 |---|---|
-| `pulseViewModels()` | `List<KoClassDeclaration>` — classes extending `PulseViewModel` |
-| `pulseContainers()` | `List<KoClassDeclaration>` — classes extending `PulseContainer` |
+| `pulseViewModels()` | `List<KoClassDeclaration>` — direct subclasses of `PulseViewModel` |
+| `pulseContainers()` | `List<KoClassDeclaration>` — direct subclasses of `PulseContainer` |
 | `pulseStateClasses()` | `List<KoClassDeclaration>` — classes implementing `PulseState` |
 | `pulseStateObjects()` | `List<KoObjectDeclaration>` — objects implementing `PulseState` |
-| `pulseMessageInterfaces()` | `List<KoInterfaceDeclaration>` — interfaces implementing one of the four message markers |
-| `pulseMessageClasses()` | `List<KoClassDeclaration>` — classes implementing one of the four message markers |
-| `pulseMessageObjects()` | `List<KoObjectDeclaration>` — objects implementing one of the four message markers |
-| `pulseFeatureRoots()` | `Set<String>` — the packages a `content` package sits in, one per feature |
-| `pulseHosts()` | `List<KoFileDeclaration>` — files with a composable in a feature root |
-| `pulseContents()` | `List<KoFileDeclaration>` — files with a composable under a `content` package, outside its `section` and `component` packages |
-| `pulseSections()` | `List<KoFileDeclaration>` — files with a composable under a `section` package, components inside it excluded |
-| `pulseComponents()` | `List<KoFileDeclaration>` — files with a composable under a `component` package |
-| `pulseMobileFeatureRoots()` | `Set<String>` — the packages a `PulseViewModel` sits in, outside `section` and `component`, one per mobile feature |
-| `pulseScreens()` | `List<KoFileDeclaration>` — files with a composable at the root of a mobile feature |
-| `pulseRepositoryClasses()` | `List<KoClassDeclaration>` — classes whose name ends with `Repository` |
-| `pulseRepositoryInterfaces()` | `List<KoInterfaceDeclaration>` — interfaces whose name ends with `Repository` |
-| `pulseRepositories()` | `List<KoBaseDeclaration>` — both of the above |
-| `pulseUseCases()` | `List<KoClassDeclaration>` — classes whose name ends with `UseCase` |
-| `pulseKoinModuleFiles()` | `List<KoFileDeclaration>` — files that declare a Koin module |
+| `pulseMessageInterfaces()` | `List<KoInterfaceDeclaration>` — interfaces implementing a message marker |
+| `pulseMessageClasses()` | `List<KoClassDeclaration>` — classes implementing a message marker |
+| `pulseMessageObjects()` | `List<KoObjectDeclaration>` — objects implementing a message marker |
+| `pulseFeatureRoots()` | `Set<String>` — packages containing a `content` subpackage |
+| `pulseHosts()` | `List<KoFileDeclaration>` — files with view composables at a desktop feature root |
+| `pulseContents()` | `List<KoFileDeclaration>` — files with view composables under `content` (excluding `section`/`component`) |
+| `pulseSections()` | `List<KoFileDeclaration>` — files with view composables under `section` (excluding nested `component`) |
+| `pulseComponents()` | `List<KoFileDeclaration>` — files with view composables under `component` |
+| `pulseMobileFeatureRoots()` | `Set<String>` — packages containing a `PulseViewModel` outside `section`/`component` |
+| `pulseScreens()` | `List<KoFileDeclaration>` — files with view composables at a mobile feature root |
+| `pulseRepositoryClasses()` | `List<KoClassDeclaration>` — classes ending with `Repository` |
+| `pulseRepositoryInterfaces()` | `List<KoInterfaceDeclaration>` — interfaces ending with `Repository` |
+| `pulseRepositories()` | `List<KoBaseDeclaration>` — all repository classes and interfaces |
+| `pulseUseCases()` | `List<KoClassDeclaration>` — classes ending with `UseCase` |
+| `pulseKoinModuleFiles()` | `List<KoFileDeclaration>` — files declaring a Koin module |
 
 ## Scopes
 
-The assertions work on any `KoScope`, so the choice of scope decides what is checked.
+All assertions extend `KoScope`, so you can control what gets scanned:
 
-| Scope | What it reads |
+| Scope | What it scans |
 |---|---|
-| `Konsist.scopeFromProduction()` | every main source set of the project, test code left out |
-| `Konsist.scopeFromProject()` | every source set, tests included |
-| `Konsist.scopeFromProject(moduleName = "app")` | one module |
-| `Konsist.scopeFromPackage("com.example.counter..")` | one package and everything under it |
+| `Konsist.scopeFromProduction()` | All production source sets (excludes tests) |
+| `Konsist.scopeFromProject()` | All source sets including tests |
+| `Konsist.scopeFromProject(moduleName = "app")` | A single Gradle module |
+| `Konsist.scopeFromPackage("com.example.counter..")` | A package and its subpackages |
 
 ## Next steps
 
-- [Rules guide](/guide/rules/) — setup and the reasoning behind each check
-- [Marker Interfaces](/api/interfaces) — the types the checks are about
+- [Rules guide](/guide/rules/) — Setup instructions and design rationale
+- [Marker Interfaces](/api/interfaces) — Marker interfaces checked by the rules

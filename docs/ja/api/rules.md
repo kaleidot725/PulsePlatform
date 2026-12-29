@@ -1,8 +1,8 @@
 # ルール
 
-このページの内容はすべてアーティファクト `architecture` にあります。パッケージは `jp.kaleidot725.pulse.architecture` で、いずれも Konsist の `KoScope` の拡張関数です。
+このページのすべての宣言は `architecture` アーティファクトの `jp.kaleidot725.pulse.architecture` パッケージに属し、`PulseModuleLayout` と `KoFileDeclaration.pulseModule` を除き Konsist の `KoScope` 拡張関数として定義されています。
 
-それぞれの検査の意味と理由は [ルールのガイド](/ja/guide/rules/) にあります。
+概念や背景は [ルールガイド](/ja/guide/rules/) を参照してください。
 
 ## assertPulseMviConventions
 
@@ -10,7 +10,7 @@
 fun KoScope.assertPulseMviConventions()
 ```
 
-続く 12 の検査（`assertStatesAreDataTypes` から `assertSectionsAndComponentsHavePreviews` まで）を順に実行します。何も返さない Composable だけを View として数えるので、`stringResource` でラベルを読むような値を返す Composable は、View の検査の対象外です。最初に失敗した検査で例外が投げられるので、1 回の実行で報告されるのは 1 件です。
+デスクトップ向け UI チェック 12 項目（`assertStatesAreDataTypes` 〜 `assertSectionsAndComponentsHavePreviews`）を順に実行します。`Unit` 以外の戻り値を持つ Composable は View チェックの対象外です。最初に違反が見つかった時点で例外を送出します。
 
 ## assertStatesAreDataTypes
 
@@ -18,14 +18,14 @@ fun KoScope.assertPulseMviConventions()
 fun KoScope.assertStatesAreDataTypes()
 ```
 
-`PulseState` を実装するすべての class と object に `data` 修飾子を要求します。
+`PulseState` を実装するすべてのクラス・オブジェクトに `data` 修飾子が付いていることを検証します。
 
-### 失敗時のメッセージ
+### 失敗メッセージ
 
 | 宣言 | メッセージ |
 |---|---|
-| class | `data` を付けて、等しい State が等しく比較され Compose が再コンポジションをスキップできるようにする |
-| object | `data` を付けて、同一性ではなく State として表示・比較されるようにする |
+| `class` | Add `data` so equal states compare equal and Compose can skip the recomposition. |
+| `object` | Add `data` so the object prints and compares as a state rather than as an identity. |
 
 ## assertMessagesAreSealedOrDataTypes
 
@@ -33,7 +33,7 @@ fun KoScope.assertStatesAreDataTypes()
 fun KoScope.assertMessagesAreSealedOrDataTypes()
 ```
 
-`PulseAction`、`PulseEvent`、`PulseBroadcast`、`PulseUnicast` を実装する型は `sealed class` に、その中の各ケースは `data class` か `data object` にすることを要求します。ケース自体を `sealed class` にしてさらに分けることもでき、その中のケースにも同じルールが適用されます。ケースが 1 つだけのメッセージは、マーカーを直接実装する 1 つの `data class` か `data object` にしてもかまいません。マーカーを直接実装する interface（sealed interface を含む）と、`data` のない class・object は報告されます。
+`PulseAction`、`PulseEvent`、`PulseBroadcast`、`PulseUnicast` の実装型が、`data class` / `data object` をケースに持つ `sealed class`（ネストした `sealed class` も再帰的に検査）、または単一の `data class` / `data object` であることを検証します。インターフェース（`sealed interface` 含む）は禁止です。
 
 ## assertStatesAndMessagesLiveInContracts
 
@@ -41,7 +41,7 @@ fun KoScope.assertMessagesAreSealedOrDataTypes()
 fun KoScope.assertStatesAndMessagesLiveInContracts()
 ```
 
-`PulseState`、`PulseAction`、`PulseEvent`、`PulseBroadcast`、`PulseUnicast` を直接実装する class・object・interface が、`PulseViewModel` か `PulseContainer` のサブクラスと同じパッケージにある、名前が `Contracts` で終わるファイルに置かれていることを要求します。sealed なメッセージの内側のケースは個別には検査しません。
+`PulseState` / `PulseAction` / `PulseEvent` / `PulseBroadcast` / `PulseUnicast` の直接の実装が、`PulseViewModel` または `PulseContainer` サブクラスと同じパッケージ内の `…Contracts.kt` ファイルに配置されていることを検証します。
 
 ## assertViewModelsAndContainersAreNamedAfterTheirBase
 
@@ -49,7 +49,7 @@ fun KoScope.assertStatesAndMessagesLiveInContracts()
 fun KoScope.assertViewModelsAndContainersAreNamedAfterTheirBase()
 ```
 
-`PulseViewModel` のサブクラスに `ViewModel` で終わる名前を、`PulseContainer` のサブクラスに `Container` で終わる名前を要求します。
+`PulseViewModel` サブクラスの名前が `ViewModel`、`PulseContainer` サブクラスの名前が `Container` で終わることを検証します。
 
 ## assertViewModelsHoldTheirDataInTheirState
 
@@ -57,7 +57,7 @@ fun KoScope.assertViewModelsAndContainersAreNamedAfterTheirBase()
 fun KoScope.assertViewModelsHoldTheirDataInTheirState()
 ```
 
-`PulseViewModel` と `PulseContainer` のサブクラスが `var` プロパティを宣言していないことを要求します。
+`PulseViewModel` および `PulseContainer` サブクラスに `var` プロパティが宣言されていないことを検証します。
 
 ## assertViewModelsLiveInContents
 
@@ -65,7 +65,7 @@ fun KoScope.assertViewModelsHoldTheirDataInTheirState()
 fun KoScope.assertViewModelsLiveInContents()
 ```
 
-`PulseViewModel` のサブクラスが、`content` を含み、`section` も `component` も含まないパッケージにあることを要求します。
+すべての `PulseViewModel` サブクラスが `content` パッケージ配下（`section` / `component` 以外）に配置されていることを検証します。
 
 ## assertContainersLiveAtTheFeatureRoot
 
@@ -73,7 +73,7 @@ fun KoScope.assertViewModelsLiveInContents()
 fun KoScope.assertContainersLiveAtTheFeatureRoot()
 ```
 
-`PulseContainer` のサブクラスが feature のルート、つまり `content` パッケージを持つパッケージにあることを要求します。
+すべての `PulseContainer` サブクラスが feature ルート（`content` パッケージの直上パッケージ）に配置されていることを検証します。
 
 ## assertHostsComposeContents
 
@@ -81,7 +81,7 @@ fun KoScope.assertContainersLiveAtTheFeatureRoot()
 fun KoScope.assertHostsComposeContents()
 ```
 
-feature のルートにある Composable を持つファイル、つまり Host に、名前が `Host` で終わることと、`PulseContent` を呼ばないことを要求します。
+feature ルートにある View Composable を含むファイル名が `…Host` で終わり、`PulseContent(` を呼び出していないことを検証します。
 
 ## assertFeaturePackagesHaveARole
 
@@ -89,7 +89,7 @@ feature のルートにある Composable を持つファイル、つまり Host 
 fun KoScope.assertFeaturePackagesHaveARole()
 ```
 
-feature の中でルートより下にあるファイルが、Composable を持つかどうかにかかわらず、`content`・`section`・`component` のどれかの下にあることを要求します。`build/generated` ディレクトリの下のファイルは対象外です。
+デスクトップ feature ルート配下のすべての非生成ファイルが `content`、`section`、`component` のいずれかのパッケージ配下にあることを検証します。`build/generated/` 配下は除外されます。
 
 ## assertViewsHaveARole
 
@@ -98,7 +98,7 @@ feature の中でルートより下にあるファイルが、Composable を持�
 fun KoScope.assertViewsHaveARole()
 ```
 
-`assertFeaturePackagesHaveARole` に置き換えられた非推奨の検査で、`assertPulseMviConventions` からは呼ばれません。feature の中でルートより下にある Composable を持つファイルが、`content`・`section`・`component` のどれかの下にあることを要求します。
+`assertFeaturePackagesHaveARole()` に置き換えられた非推奨関数です（`assertPulseMviConventions()` からは呼ばれません）。Composable を含むファイルのみを対象に検査します。
 
 ## assertContentsBindAViewModel
 
@@ -106,7 +106,7 @@ fun KoScope.assertViewsHaveARole()
 fun KoScope.assertContentsBindAViewModel()
 ```
 
-`content` パッケージ配下で、`section` と `component` の外にある Composable を持つファイルに、`PulseContent` の呼び出しを要求します。
+`content` パッケージ配下（`section` / `component` 以外）で View Composable を含むファイルが `PulseContent(` を呼び出していることを検証します。
 
 ## assertSectionsAndComponentsArePure
 
@@ -114,7 +114,7 @@ fun KoScope.assertContentsBindAViewModel()
 fun KoScope.assertSectionsAndComponentsArePure()
 ```
 
-`section` と `component` パッケージ配下のすべての Composable に、型名が `ViewModel` または `Container` で終わる引数がないこと、そしてそのファイルが `PulseContent` も `PulseHost` も呼ばないことを要求します。
+`section` または `component` パッケージ配下の Composable が `…ViewModel` / `…Container` 型の引数を持たず、ファイル内で `PulseContent(` や `PulseHost(` を呼び出していないことを検証します。
 
 ## assertSectionsAndComponentsHavePreviews
 
@@ -122,7 +122,7 @@ fun KoScope.assertSectionsAndComponentsArePure()
 fun KoScope.assertSectionsAndComponentsHavePreviews()
 ```
 
-`section` と `component` パッケージ配下の public な Composable それぞれに、`<Name>_Preview` または `<Name>_Preview_<条件>` という名前で `@Preview`（パッケージは問わず、名前が `Preview` で始まるマルチプレビュー注釈も含む）が付いた関数があることを要求します。Preview はスコープ全体から探します。private な Composable と Preview 自身は対象外です。
+`section` または `component` パッケージ配下の public かつ非プレビューな View Composable に対し、`@Preview`（または単純名が `Preview` で始まるアノテーション）が付いた `<Name>_Preview` または `<Name>_Preview_<Condition>` 関数がスコープ内に存在することを検証します。
 
 ## assertPulseMobileConventions
 
@@ -130,7 +130,7 @@ fun KoScope.assertSectionsAndComponentsHavePreviews()
 fun KoScope.assertPulseMobileConventions()
 ```
 
-`mvi-mobile` で作ったアプリ向けの検査を順に実行します。`assertStatesAreDataTypes`、`assertMessagesAreSealedOrDataTypes`、`assertStatesAndMessagesLiveInContracts`、`assertViewModelsAndContainersAreNamedAfterTheirBase`、`assertViewModelsHoldTheirDataInTheirState`、続く 3 つのモバイルの検査、`assertSectionsAndComponentsArePure`、`assertSectionsAndComponentsHavePreviews` の順です。最初に失敗した検査で例外が投げられます。
+モバイル（`mvi-mobile`）向け規約を順に実行します：`assertStatesAreDataTypes`、`assertMessagesAreSealedOrDataTypes`、`assertStatesAndMessagesLiveInContracts`、`assertViewModelsAndContainersAreNamedAfterTheirBase`、`assertViewModelsHoldTheirDataInTheirState`、`assertMobileFeaturesHaveOneViewModel`、`assertScreensBindTheirViewModel`、`assertMobileFeaturePackagesHaveARole`、`assertSectionsAndComponentsArePure`、`assertSectionsAndComponentsHavePreviews`。
 
 ## assertMobileFeaturesHaveOneViewModel
 
@@ -138,7 +138,7 @@ fun KoScope.assertPulseMobileConventions()
 fun KoScope.assertMobileFeaturesHaveOneViewModel()
 ```
 
-`PulseViewModel` のサブクラスがすべて `section`・`component`・`content` パッケージの外にあり、同じパッケージにほかの ViewModel がないことを要求します。
+すべての `PulseViewModel` サブクラスが `section`・`component`・`content` の外に配置され、同一パッケージ内に 1 つしか存在しないことを検証します。
 
 ## assertScreensBindTheirViewModel
 
@@ -146,7 +146,7 @@ fun KoScope.assertMobileFeaturesHaveOneViewModel()
 fun KoScope.assertScreensBindTheirViewModel()
 ```
 
-モバイルの feature のルートにある Composable を持つファイルが `…Screen` という名前で `PulseContent` を呼ぶこと、そして `PulseViewModel` のサブクラスのパッケージにそういうファイルがあることを要求します。
+モバイル feature ルートにある View Composable を含むファイル名が `…Screen` で終わり `PulseContent(` を呼び出していること、およびすべての `PulseViewModel` に同一パッケージの Screen が存在することを検証します。
 
 ## assertMobileFeaturePackagesHaveARole
 
@@ -154,7 +154,7 @@ fun KoScope.assertScreensBindTheirViewModel()
 fun KoScope.assertMobileFeaturePackagesHaveARole()
 ```
 
-モバイルの feature のルートより下のファイルが、すべて `section` か `component` パッケージの下にあることを要求します。`build/generated` 配下のファイルは対象外です。
+モバイル feature ルート配下のすべての非生成ファイルが `section` または `component` パッケージ配下にあることを検証します。`build/generated/` 配下は除外されます。
 
 ## assertPulseProductConventions
 
@@ -162,7 +162,7 @@ fun KoScope.assertMobileFeaturePackagesHaveARole()
 fun KoScope.assertPulseProductConventions(layout: PulseModuleLayout = PulseModuleLayout.DesktopAndMobile)
 ```
 
-デスクトップのプロダクトの feature に `assertPulseMviConventions` を、モバイルのプロダクトの feature に `assertPulseMobileConventions` を実行します。どちらのプロダクトかはレイアウトから読み取ります。app、共有モジュール、どちらのプロダクトにも属さない feature はここでは検査しません。最後のものは `assertAppsAndFeaturesBelongToAProduct` が報告します。
+`layout` で分類された `desktop` 配下の feature に `assertPulseMviConventions()`、`mobile` 配下の feature に `assertPulseMobileConventions()` を適用します。どちらにも属さない feature の検出には `assertPulseModuleConventions(layout)` を併用してください。
 
 ## assertPulseDomainConventions
 
@@ -170,7 +170,7 @@ fun KoScope.assertPulseProductConventions(layout: PulseModuleLayout = PulseModul
 fun KoScope.assertPulseDomainConventions()
 ```
 
-以下の 2 つの Repository の検査と 2 つの UseCase の検査を実行します。Repository は名前が `Repository` で終わる class または interface です。class と interface をまとめて検査するので、失敗時は違反したものをすべて一度に挙げます。UseCase は名前が `UseCase` で終わる class です。
+以下の Repository チェック 2 項目と UseCase チェック 2 項目を実行します。対象は名前が `Repository` で終わるクラス・インターフェースと、名前が `UseCase` で終わるクラスです。
 
 ## assertRepositoriesExposeFlowsOrStateFlows
 
@@ -178,7 +178,7 @@ fun KoScope.assertPulseDomainConventions()
 fun KoScope.assertRepositoriesExposeFlowsOrStateFlows()
 ```
 
-Repository の public プロパティの型が `Flow` または `StateFlow` であることを要求します。Repository 型や関数型のプロパティは対象外で、型を書いていないプロパティは違反になります。
+Repository のすべての public プロパティに `Flow` または `StateFlow` の明示的な型が付いていることを検証します。別の `…Repository` や関数型のプロパティは除外されます。
 
 ## assertRepositoriesReturnResultsFromOneShotCalls
 
@@ -186,7 +186,7 @@ Repository の public プロパティの型が `Flow` または `StateFlow` で�
 fun KoScope.assertRepositoriesReturnResultsFromOneShotCalls()
 ```
 
-値を返す Repository の public 関数が、`Flow`、`StateFlow`、または `com.github.michaelbull.result.Result`（import か完全修飾名で判定）を返すことを要求します。`Unit` を返す関数と、型を書いていないブロック本体の関数はコマンドとして扱い、検査しません。型を書いていない式本体の関数は違反になります。
+値を返す Repository の public 関数が `Flow`、`StateFlow`、または `com.github.michaelbull.result.Result` を返すことを検証します。`Unit` を返す関数（戻り値型省略のブロック本体関数含む）はコマンドとして除外されます。戻り値型を省略した式本体関数はエラーになります。
 
 ## assertUseCasesLiveInTheUseCasePackage
 
@@ -194,7 +194,7 @@ fun KoScope.assertRepositoriesReturnResultsFromOneShotCalls()
 fun KoScope.assertUseCasesLiveInTheUseCasePackage()
 ```
 
-UseCase が、`usecase` という部分を含むパッケージにあることを要求します。
+すべての `…UseCase` クラスが `usecase` セグメントを含むパッケージにあることを検証します。
 
 ## assertUseCasesDoMoreThanOneLine
 
@@ -202,7 +202,7 @@ UseCase が、`usecase` という部分を含むパッケージにあること�
 fun KoScope.assertUseCasesDoMoreThanOneLine()
 ```
 
-UseCase の public 関数の本体が、空行を除いて 2 行以上であることを要求します。本体は、式本体なら `=` のあと、ブロック本体なら波括弧の中です。private 関数は検査しません。
+`…UseCase` クラスのすべての public 関数の本体が空行を除いて 2 行以上あることを検証します。private 関数は対象外です。
 
 ## assertPulseModuleConventions
 
@@ -210,25 +210,25 @@ UseCase の public 関数の本体が、空行を除いて 2 行以上である�
 fun KoScope.assertPulseModuleConventions(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid)
 ```
 
-以下のモジュールの検査を、同じレイアウトですべて実行します。依存は、各パッケージを宣言しているモジュールに対応付けたうえで、ファイルが import しているモジュールとして求めます。どの層にも当てはまらないモジュールのファイルは検査しません。
+指定された `layout` にもとづき、以下のモジュール依存・パッケージ構成・プロダクト分離チェックをすべて実行します。依存関係は `import` 文から判定され、どのレイヤーにも該当しないモジュールは対象外です。
 
-| アサート | 要求すること |
+| アサーション | 検証内容 |
 |---|---|
-| `assertNothingDependsOnTheApp(layout)` | どのモジュールも app から import しない |
-| `assertFeaturesDoNotDependOnEachOther(layout)` | feature はほかの feature から import しない |
-| `assertCoreDoesNotDependOnFeatures(layout)` | app と feature 以外のモジュールは feature から import しない |
-| `assertDomainDependsOnNothing(layout)` | domain は補助モジュールからだけ import する |
-| `assertDataDependsOnlyOnTheDomain(layout)` | data は domain と補助モジュールからだけ import する |
-| `assertDesignSystemDependsOnNothing(layout)` | designsystem は補助モジュールからだけ import する |
-| `assertSharedUiDependsOnlyOnTheDomain(layout)` | 共有 UI は domain、designsystem、自身、補助モジュールからだけ import する |
-| `assertFeaturesReachDataThroughTheDomain(layout)` | feature は data から何も import しない |
-| `assertDomainIsFrameworkFree(layout)` | domain は `androidx.compose`、`androidx.lifecycle`、`jp.kaleidot725.pulse.mvi`、`jp.kaleidot725.pulse.navigation`、`jp.kaleidot725.pulse.architecture` から import しない |
-| `assertDomainIsSplitIntoItsPackages(layout)` | domain のファイルは `model`・`repository`・`usecase` のどれかを含むパッケージにある |
-| `assertDataIsSplitIntoItsPackages(layout)` | data のファイルは `repository`・`local`・`model` のどれかを含むパッケージにある |
-| `assertAppsAndFeaturesBelongToAProduct(layout)` | レイアウトにプロダクトがあるとき、app と feature はすべてどちらかのプロダクトのディレクトリの下にある |
-| `assertProductsDoNotDependOnEachOther(layout)` | 一方のプロダクトのモジュールは、もう一方のプロダクトのモジュールから何も import しない |
-| `assertSharedModulesDoNotDependOnAProduct(layout)` | どちらのプロダクトにも属さないモジュールは、どちらからも import しない |
-| `assertDesignSystemIsSplitByKind(layout)` | designsystem のファイルは、モジュールのディレクトリと同じ名前のパッケージより下にあり、`component`・`widget`・`composable`・`common` のような何でも入る名前のパッケージにない |
+| `assertNothingDependsOnTheApp(layout)` | どのモジュールも `app` から import しない |
+| `assertFeaturesDoNotDependOnEachOther(layout)` | feature は他の feature から import しない |
+| `assertCoreDoesNotDependOnFeatures(layout)` | core モジュールは feature から import しない |
+| `assertDomainDependsOnNothing(layout)` | `domain` は `support` のみから import する |
+| `assertDataDependsOnlyOnTheDomain(layout)` | `data` は `domain` と `support` のみから import する |
+| `assertDesignSystemDependsOnNothing(layout)` | `designSystem` は `support` のみから import する |
+| `assertSharedUiDependsOnlyOnTheDomain(layout)` | `sharedUi` は `domain`、`designSystem`、自身、`support` のみから import する |
+| `assertFeaturesReachDataThroughTheDomain(layout)` | feature は `data` から import しない |
+| `assertDomainIsFrameworkFree(layout)` | `domain` は `androidx.compose.`、`androidx.lifecycle.`、`jp.kaleidot725.pulse.mvi.`、`jp.kaleidot725.pulse.navigation.`、`jp.kaleidot725.pulse.architecture.` を import しない |
+| `assertDomainIsSplitIntoItsPackages(layout)` | `domain` の全ファイルが `model`、`repository`、`usecase` パッケージのいずれかに属する |
+| `assertDataIsSplitIntoItsPackages(layout)` | `data` の全ファイルが `repository`、`local`、`model` パッケージのいずれかに属する |
+| `assertDesignSystemIsSplitByKind(layout)` | `designSystem` の全ファイルがモジュールルート配下の種類別パッケージにあり、`component` / `components` / `widget` / `widgets` / `composable` / `composables` / `common` を使わない |
+| `assertAppsAndFeaturesBelongToAProduct(layout)` | `layout` にプロダクト設定がある場合、すべての `app` と `feature` が `desktop` または `mobile` 配下にある |
+| `assertProductsDoNotDependOnEachOther(layout)` | `desktop` モジュールと `mobile` モジュールが互いに import しない |
+| `assertSharedModulesDoNotDependOnAProduct(layout)` | どちらのプロダクトにも属さない共有モジュールが `desktop` / `mobile` から import しない |
 
 ## PulseModuleLayout
 
@@ -251,9 +251,9 @@ data class PulseModuleLayout(
 }
 ```
 
-モジュールのディレクトリを層に対応付けます。各パターンはモジュールのディレクトリ（`src` の 1 つ上）の末尾と照合し、`*` はちょうど 1 階層を表します。層は宣言順に判定し、最初に当てはまった層に属します。末尾の `api` や `impl` は、その上の feature の一部として扱います。デフォルトは `NowInAndroid` です。
+モジュールディレクトリ（`src/` の直上パス）とレイヤー・プロダクトの対応を定義します。各パターンはディレクトリパスの末尾にマッチし、`*` は 1 階層のディレクトリに一致します。レイヤーは宣言順に評価され、最初に一致したものが採用されます。末尾の `/api` や `/impl` は親 feature に統合されます。
 
-`desktop` と `mobile` は 2 つのプロダクトのディレクトリを表します。層に一致した部分のすぐ上のディレクトリがどちらかのパターンに一致すると、そのモジュールはそのプロダクトに属します。`desktop/feature/music` なら、`feature/music` のすぐ上の `desktop` です。どちらにも属さないモジュールは共有モジュールで、両方のリストが空ならプロダクトは 1 つです。`DesktopAndMobile` は、`NowInAndroid` に `desktop = listOf("desktop")` と `mobile = listOf("mobile")` を加えたものです。
+`desktop` と `mobile` は、レイヤーに一致した部分の直上にあるプロダクトディレクトリを指定します（例: `desktop/feature/music` における `desktop`）。どちらにも一致しないモジュールは共有モジュールとして扱われます。`DesktopAndMobile` は `desktop = listOf("desktop")`、`mobile = listOf("mobile")` を設定したプリセットです。
 
 ## pulseModule
 
@@ -261,7 +261,7 @@ data class PulseModuleLayout(
 fun KoFileDeclaration.pulseModule(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid): String?
 ```
 
-ファイルが属するモジュールの名前を、ディレクトリのうちパターンに一致した部分（`core/data` や `feature/counter`）として返します。プロダクトに属するモジュールは、`desktop/feature/counter` のように先頭にプロダクトのディレクトリが付きます。どの層にも当てはまらない場合は null を返します。
+ファイルが属するモジュール名（例: `core/data`、`feature/counter`、`desktop/feature/counter`）を返します。いずれのレイヤーにも一致しない場合は `null` を返します。
 
 ## assertPulseKoinConventions
 
@@ -269,7 +269,7 @@ fun KoFileDeclaration.pulseModule(layout: PulseModuleLayout = PulseModuleLayout.
 fun KoScope.assertPulseKoinConventions(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid)
 ```
 
-以下の Koin の検査を実行します。Koin を使っていないプロジェクトは通ります。
+`assertKoinModulesLiveInTheApp(layout)` を実行します。Koin を使用していないプロジェクトではそのままパスします。
 
 ## assertKoinModulesLiveInTheApp
 
@@ -277,7 +277,7 @@ fun KoScope.assertPulseKoinConventions(layout: PulseModuleLayout = PulseModuleLa
 fun KoScope.assertKoinModulesLiveInTheApp(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid)
 ```
 
-`org.koin.dsl.module` か `org.koin.core.annotation.Module` を import するファイルが、レイアウトの app 層にあることを要求します。どの層にも当てはまらないモジュールのファイルは検査しません。
+`org.koin.dsl.module`、`org.koin.dsl.*`、`org.koin.core.annotation.Module`、`org.koin.core.annotation.*` を import するファイル（レイアウトに一致するレイヤー内）が `app` レイヤーに属していることを検証します。
 
 ## assertPulseResourceConventions
 
@@ -285,7 +285,7 @@ fun KoScope.assertKoinModulesLiveInTheApp(layout: PulseModuleLayout = PulseModul
 fun KoScope.assertPulseResourceConventions(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid)
 ```
 
-以下の 2 つの文言の検査を実行します。
+`assertDomainHoldsNoText(layout)` と `assertComposablesTakeTextFromResources()` を実行します。
 
 ## assertDomainHoldsNoText
 
@@ -293,7 +293,7 @@ fun KoScope.assertPulseResourceConventions(layout: PulseModuleLayout = PulseModu
 fun KoScope.assertDomainHoldsNoText(layout: PulseModuleLayout = PulseModuleLayout.NowInAndroid)
 ```
 
-domain のファイルの文字列リテラルが、`$value` と `${expression}` のテンプレートを除いたあとに文字を含まないことを要求します。コメントは対象外です。どの層にも当てはまらないモジュールのファイルは検査しません。
+`domain` レイヤー内の文字列リテラルから `$var` や `${expr}` テンプレートを除去した後に文字（レター）が含まれないことを検証します（コメントは除外）。
 
 ## assertComposablesTakeTextFromResources
 
@@ -301,46 +301,46 @@ domain のファイルの文字列リテラルが、`$value` と `${expression}`
 fun KoScope.assertComposablesTakeTextFromResources()
 ```
 
-`@Preview` 以外のすべての Composable が、`Text(…)` や `text`・`title`・`label`・`placeholder`・`contentDescription` の引数に、文字を含む文字列リテラルを渡さないことを要求します。先にテンプレートを除くので、値を埋め込むだけのリテラルは通ります。
+`@Preview` 以外の Composable で、`Text(…)` または `text` / `title` / `label` / `placeholder` / `contentDescription` 引数に文字を含む文字列リテラルが渡されていないことを検証します。
 
 ## クエリ
 
-クエリは上のアサートの土台であり、プロジェクト独自のルールの土台にもなります。型のクエリは対応する型を直接継承・実装している宣言を返し、View のクエリは役割が関数ではなくファイルのパッケージで決まるため、ファイルを返します。
+カスタムルールを作成するために、内部クエリもすべて公開されています。
 
 | クエリ | 戻り値 |
 |---|---|
-| `pulseViewModels()` | `List<KoClassDeclaration>` — `PulseViewModel` を継承した class |
-| `pulseContainers()` | `List<KoClassDeclaration>` — `PulseContainer` を継承した class |
-| `pulseStateClasses()` | `List<KoClassDeclaration>` — `PulseState` を実装した class |
-| `pulseStateObjects()` | `List<KoObjectDeclaration>` — `PulseState` を実装した object |
-| `pulseMessageInterfaces()` | `List<KoInterfaceDeclaration>` — 4 つのメッセージマーカーのいずれかを実装した interface |
-| `pulseMessageClasses()` | `List<KoClassDeclaration>` — 同じマーカーを実装した class |
-| `pulseMessageObjects()` | `List<KoObjectDeclaration>` — 同じマーカーを実装した object |
-| `pulseFeatureRoots()` | `Set<String>` — `content` パッケージを持つパッケージ。feature ごとに 1 つ |
-| `pulseHosts()` | `List<KoFileDeclaration>` — feature のルートにある Composable を持つファイル |
-| `pulseContents()` | `List<KoFileDeclaration>` — `content` 配下で、`section` と `component` の外にある Composable を持つファイル |
-| `pulseSections()` | `List<KoFileDeclaration>` — `section` 配下の Composable を持つファイル。内側の `component` を除く |
-| `pulseComponents()` | `List<KoFileDeclaration>` — `component` 配下の Composable を持つファイル |
-| `pulseMobileFeatureRoots()` | `Set<String>` — `section` と `component` の外で `PulseViewModel` があるパッケージ。モバイルの feature ごとに 1 つ |
-| `pulseScreens()` | `List<KoFileDeclaration>` — モバイルの feature のルートにある Composable を持つファイル |
-| `pulseRepositoryClasses()` | `List<KoClassDeclaration>` — 名前が `Repository` で終わる class |
-| `pulseRepositoryInterfaces()` | `List<KoInterfaceDeclaration>` — 名前が `Repository` で終わる interface |
-| `pulseRepositories()` | `List<KoBaseDeclaration>` — 上の 2 つを合わせたもの |
-| `pulseUseCases()` | `List<KoClassDeclaration>` — 名前が `UseCase` で終わる class |
-| `pulseKoinModuleFiles()` | `List<KoFileDeclaration>` — Koin モジュールを定義するファイル |
+| `pulseViewModels()` | `List<KoClassDeclaration>` — `PulseViewModel` の直接サブクラス |
+| `pulseContainers()` | `List<KoClassDeclaration>` — `PulseContainer` の直接サブクラス |
+| `pulseStateClasses()` | `List<KoClassDeclaration>` — `PulseState` を実装するクラス |
+| `pulseStateObjects()` | `List<KoObjectDeclaration>` — `PulseState` を実装するオブジェクト |
+| `pulseMessageInterfaces()` | `List<KoInterfaceDeclaration>` — 4 つのメッセージマーカーを実装するインターフェース |
+| `pulseMessageClasses()` | `List<KoClassDeclaration>` — 4 つのメッセージマーカーを実装するクラス |
+| `pulseMessageObjects()` | `List<KoObjectDeclaration>` — 4 つのメッセージマーカーを実装するオブジェクト |
+| `pulseFeatureRoots()` | `Set<String>` — `content` サブパッケージを持つパッケージ集合 |
+| `pulseHosts()` | `List<KoFileDeclaration>` — デスクトップ feature ルートの View Composable を含むファイル |
+| `pulseContents()` | `List<KoFileDeclaration>` — `content` 配下（`section` / `component` 除外）の View Composable を含むファイル |
+| `pulseSections()` | `List<KoFileDeclaration>` — `section` 配下（ネストした `component` 除外）の View Composable を含むファイル |
+| `pulseComponents()` | `List<KoFileDeclaration>` — `component` 配下の View Composable を含むファイル |
+| `pulseMobileFeatureRoots()` | `Set<String>` — `section` / `component` 外に `PulseViewModel` を持つパッケージ集合 |
+| `pulseScreens()` | `List<KoFileDeclaration>` — モバイル feature ルートの View Composable を含むファイル |
+| `pulseRepositoryClasses()` | `List<KoClassDeclaration>` — 名前が `Repository` で終わるクラス |
+| `pulseRepositoryInterfaces()` | `List<KoInterfaceDeclaration>` — 名前が `Repository` で終わるインターフェース |
+| `pulseRepositories()` | `List<KoBaseDeclaration>` — すべての Repository クラスおよびインターフェース |
+| `pulseUseCases()` | `List<KoClassDeclaration>` — 名前が `UseCase` で終わるクラス |
+| `pulseKoinModuleFiles()` | `List<KoFileDeclaration>` — Koin モジュールを宣言しているファイル |
 
 ## スコープ
 
-アサートは任意の `KoScope` に対して動くので、何を検査するかはスコープの選び方で決まります。
+すべてのアサーションは `KoScope` の拡張関数のため、検査対象を柔軟に指定できます。
 
-| スコープ | 読む範囲 |
+| スコープ | 検査対象 |
 |---|---|
-| `Konsist.scopeFromProduction()` | プロジェクトのプロダクションのソースセット。テストコードを除く |
-| `Konsist.scopeFromProject()` | すべてのソースセット。テストコードを含む |
-| `Konsist.scopeFromProject(moduleName = "app")` | 単一のモジュール |
-| `Konsist.scopeFromPackage("com.example.counter..")` | 単一のパッケージとその配下 |
+| `Konsist.scopeFromProduction()` | テストを除く全プロダクションソースセット |
+| `Konsist.scopeFromProject()` | テストを含む全ソースセット |
+| `Konsist.scopeFromProject(moduleName = "app")` | 指定した Gradle モジュールのみ |
+| `Konsist.scopeFromPackage("com.example.counter..")` | 指定パッケージとその配下 |
 
 ## 次のステップ
 
-- [ルールのガイド](/ja/guide/rules/) — セットアップと各検査の理由
-- [マーカーインターフェース](/ja/api/interfaces) — 検査の対象になっている型
+- [ルールガイド](/ja/guide/rules/) — 導入手順と各ルールの背景
+- [マーカーインターフェース](/ja/api/interfaces) — ルールが検査対象とするマーカーインターフェース

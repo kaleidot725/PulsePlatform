@@ -1,10 +1,10 @@
 # Broadcast
 
-デスクトップだけのものです。Broadcast は、`PulseContainer` から登録済みのすべての `PulseViewModel` へ型付きメッセージを同時に届ける仕組みです。
+*デスクトップ専用。* Broadcast は、`PulseContainer` から登録済みのすべての `PulseViewModel` へ型付きメッセージを一斉配信する仕組みです。
 
-## Broadcast を定義する
+## Broadcast の定義
 
-sealed class で `PulseBroadcast` を実装します。
+`PulseBroadcast` を実装した `sealed class`（ケースは `data class` または `data object`）を定義します。
 
 ```kotlin
 sealed class AppBroadcast : PulseBroadcast {
@@ -14,15 +14,15 @@ sealed class AppBroadcast : PulseBroadcast {
 }
 ```
 
-## Broadcast を送る
+## Broadcast の送信
 
-Container の `broadcast()` を呼びます。
+Container の `broadcast()`（または `PulseHost` が提供する `onBroadcast`）を呼び出します。
 
 ```kotlin
 container.broadcast(AppBroadcast.ThemeChanged(isDark = true))
 ```
 
-## Broadcast を受け取る
+## Broadcast の受信
 
 反応が必要な各 ViewModel で `onReceive()` をオーバーライドします。
 
@@ -36,19 +36,19 @@ override fun onReceive(broadcast: AppBroadcast) {
 }
 ```
 
-## Broadcast と Event の違い
+## Broadcast と Event の比較
 
 | | Broadcast | Event |
 |---|---|---|
-| 方向 | Container → すべての ViewModel | ViewModel → UI |
-| 多重度 | 1 対多 | 1 対 1 |
-| 目的 | ViewModel 横断の調整 | 一度きりの UI 副作用 |
-| 型パラメータ | `PulseBroadcast` | `PulseEvent` |
+| 方向 | Container → 全 ViewModel | ViewModel → UI |
+| 配信形態 | 1 対多 | 1 対 1 |
+| 用途 | 複数 ViewModel 間の連携 | 単発の UI 副作用 |
+| マーカーインターフェース | `PulseBroadcast` | `PulseEvent` |
 
-## 例: 複数の ViewModel を同期する
+## 例: 複数 ViewModel の同期
 
 ```kotlin
-// 同じ Broadcast と Unicast の型を共有する 2 つの ViewModel
+// 同じ Broadcast / Unicast 型を共有する 2 つの ViewModel
 class HeaderViewModel : PulseViewModel<HeaderState, HeaderAction, HeaderEvent, AppBroadcast, AppUnicast>(...) {
     override fun onReceive(broadcast: AppBroadcast) {
         if (broadcast is AppBroadcast.UserLoggedOut) update { HeaderState() }
@@ -61,6 +61,6 @@ class SidebarViewModel : PulseViewModel<SidebarState, SidebarAction, SidebarEven
     }
 }
 
-// 1 回の呼び出しで両方の ViewModel がリセットされる
+// 1 回の呼び出しで両方の ViewModel をリセット
 container.broadcast(AppBroadcast.UserLoggedOut)
 ```

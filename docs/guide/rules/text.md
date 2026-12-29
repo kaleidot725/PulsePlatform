@@ -1,16 +1,14 @@
 # Text
 
-`assertPulseResourceConventions()` keeps an app translatable. Every module that draws — a feature, `core/ui`, `core/designsystem` — keeps its text in its own string resources, with Compose Multiplatform's `composeResources`, and reads it with `stringResource(Res.string.…)`. A translation is a `values-<language>` directory beside `values`. An Android-only app may use Android resources and `stringResource(R.string.…)` instead; the check looks at the literals, not at where the text comes from. It takes the same `PulseModuleLayout` as the module checks, and applies on the desktop and on mobile alike.
+`assertPulseResourceConventions()` keeps user-facing text externalized in string resources so apps remain localizable. Each UI module (`feature/*`, `core/ui`, `core/designsystem`) stores its strings in Compose Multiplatform's `composeResources` (`stringResource(Res.string.…)`) or Android resources (`stringResource(R.string.…)`). The check inspects string literals directly and accepts the same `PulseModuleLayout` as module checks.
 
-An entity that needs a label gets it in the module that draws it. The checks are in the table, and the demo labelling the position of an area follows it.
-
-| Check | Rule | Why |
+| Check | Rule | Rationale |
 |---|---|---|
-| The domain holds no text | no string literal in the domain contains a letter | a label in the domain is in one language for every screen that shows it. The domain names a case with a type, and the module that draws it maps it to a string resource |
-| Composables read text from resources | a composable hands no literal to `Text("…")` or to a `text`, `title`, `label`, `placeholder` or `contentDescription` argument | a literal there can only be read in one language. A literal that only places values, such as `"$count"`, and anything inside a `@Preview` pass |
+| The domain holds no text | No string literal in `core/domain` may contain a letter (after stripping `$var` / `${expr}` templates) | Keeps domain entities language-agnostic; UI modules map domain types to localized string resources |
+| Composables read text from resources | Non-`@Preview` composables must not pass string literals containing letters to `Text("…")` or `text`, `title`, `label`, `placeholder`, or `contentDescription` parameters | Prevents hardcoded display text while allowing formatting-only templates like `"$count"` and sample data inside `@Preview` |
 
 ```kotlin
-// feature/count — the domain's enum has no label of its own
+// feature/count — map a domain enum to a localized StringResource in the UI module
 internal val PulseAreaPosition.label: StringResource
     get() =
         when (this) {
@@ -23,4 +21,4 @@ internal val PulseAreaPosition.label: StringResource
 
 ## Next steps
 
-- [Rules](/guide/rules/) — set up the test and choose the rules
+- [Rules](/guide/rules/) — Setting up and customizing the rule suite

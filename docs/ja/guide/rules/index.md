@@ -1,24 +1,24 @@
 # ルール
 
-ルールは、PulsePlatform がそれを使うコードに求めることを [Konsist](https://docs.konsist.lemonappdev.com/) のアサートとして書いたもので、自分のテストスイートから実行します。`architecture` アーティファクトとして公開していて、JVM で動きます。そのため、デスクトップのアプリも、Android と iOS のアプリの Kotlin も同じように検査できます。Pulse の型は完全修飾名で見分け、`mvi-desktop` にも `mvi-mobile` にも依存しないので、モバイルアプリのテストに追加してもデスクトップのクラスがクラスパスに入ることはありません。
+PulsePlatform のアーキテクチャルールは、`architecture` アーティファクトとして公開されている [Konsist](https://docs.konsist.lemonappdev.com/) アサーション群です。JVM 上で実行され、デスクトップ・モバイル（Android / iOS）双方の Kotlin ソースコードを検査します。PulsePlatform の型を完全修飾名で判定するため、`architecture` は `mvi-desktop` にも `mvi-mobile` にも依存しません。
 
-型で表せることは、すでにコンパイラが弾きます。ViewModel は `onAction` を実装しなければならず、メッセージの型は Container が知っているものでなければなりません。ルールが扱うのは型では表せない習慣で、どれもレビューで見落としやすく、AI エージェントが外れやすいものです。失敗するとファイルや宣言の名前と直し方が示されるので、人でもエージェントでも、このサイトを開かずに対応できます。
+型の整合性（`onAction` の実装や Broadcast / Unicast の一致など）は Kotlin コンパイラが保証しますが、パッケージ構成や設計規約はコンパイラでは防げません。ルールはその領域をユニットテストとして自動検証し、違反時には対象ファイルと修正方針を出力します。
 
-ルールはグループに分かれていて、グループごとにアサートが 1 つあります。どのグループも単独で使えます。
+各ルールグループは独立して呼び出せます。
 
-| アサート | 検査する内容 | ページ |
+| アサーション | 検証内容 | ガイド |
 |---|---|---|
-| `assertPulseMviConventions()` | デスクトップの feature を Host・Content・Section・Component に分けること、State とメッセージ、Preview | [UI の構成](/ja/guide/rules/ui) |
-| `assertPulseMobileConventions()` | モバイルの feature を Screen 1 つと ViewModel 1 つにすること、State とメッセージ、Preview | [UI の構成](/ja/guide/rules/ui#モバイル) |
-| `assertPulseProductConventions()` | デスクトップとモバイルの両方に出すアプリで、各プロダクトの feature をそれぞれの画面構成で検査する | [モジュールと Koin](/ja/guide/rules/modules#デスクトップとモバイル) |
-| `assertPulseDomainConventions()` | Repository がデータをどう公開するか、UseCase を作ってよいのはどんなときか | [ドメインとデータ](/ja/guide/rules/domain) |
-| `assertPulseModuleConventions()` | どのモジュールがどのモジュールに依存してよいか、domain・data・デザインシステムの中のパッケージ | [モジュールと Koin](/ja/guide/rules/modules) |
-| `assertPulseKoinConventions()` | Koin のモジュールをどこで定義するか | [モジュールと Koin](/ja/guide/rules/modules#koin) |
-| `assertPulseResourceConventions()` | ユーザーが読む文言をどこから持ってくるか | [文言](/ja/guide/rules/text) |
+| `assertPulseMviConventions()` | デスクトップ feature の構成（Host / Content / Section / Component）、State・メッセージ、`@Preview` | [UI の構成](/ja/guide/rules/ui) |
+| `assertPulseMobileConventions()` | モバイル feature の構成（1 Screen + 1 ViewModel）、State・メッセージ、`@Preview` | [UI の構成](/ja/guide/rules/ui#モバイル) |
+| `assertPulseProductConventions()` | `desktop/` にデスクトップ規約、`mobile/` にモバイル規約を自動適用 | [モジュールと Koin](/ja/guide/rules/modules#デスクトップとモバイル) |
+| `assertPulseDomainConventions()` | Repository の公開型（`Flow` / `StateFlow` / `Result<V, E>`）と UseCase の粒度 | [ドメインとデータ](/ja/guide/rules/domain) |
+| `assertPulseModuleConventions()` | Clean Architecture のモジュール依存方向、レイヤー内パッケージ、プロダクト分離 | [モジュールと Koin](/ja/guide/rules/modules) |
+| `assertPulseKoinConventions()` | Koin モジュールの定義を `app` レイヤーに限定 | [モジュールと Koin](/ja/guide/rules/modules#koin) |
+| `assertPulseResourceConventions()` | ユーザー向け文言の文字列リソース化、domain 層の自然言語リテラル禁止 | [文言](/ja/guide/rules/text) |
 
 ## セットアップ
 
-テストの依存に追加し、プロジェクトで使うグループを実行するテストを 1 本書きます。Konsist 自体も一緒に入るので、ほかに宣言するものはありません。`scopeFromProduction()` は `commonMain` や `iosMain` も含むプロダクションのソースセットを読み、テストコードを除きます。
+テスト依存関係に `architecture` を追加します（Konsist は推移的に含まれます）。`Konsist.scopeFromProduction()` はテストコードを除くすべてのプロダクションソースセット（`jvmMain`、`commonMain`、`androidMain`、`iosMain` など）をスキャンします。
 
 ```kotlin
 // build.gradle.kts
@@ -43,7 +43,7 @@ class PulsePlatformConventionTest {
 
 ## ルールを選ぶ
 
-それぞれの検査は単体でも公開しています。合わない検査があるプロジェクトは、ほかの検査だけを実行できます。
+すべての個別チェック関数が公開されているため、グループ内の一部だけを採用することもできます。
 
 ```kotlin
 @Test
@@ -55,9 +55,9 @@ fun `follows the conventions we agreed on`() {
 }
 ```
 
-## 自分のルールを書く
+## 独自のルールを書く
 
-検査の土台になっているクエリも公開しているので、その上に独自のルールを足せます。`pulseViewModels()`、`pulseContainers()`、`pulseStateClasses()`、`pulseStateObjects()`、`pulseMessageInterfaces()`、`pulseMessageClasses()`、`pulseMessageObjects()` は、対応する型を継承・実装している宣言を返します。`pulseFeatureRoots()` は各 feature のルートのパッケージを返し、`pulseHosts()`、`pulseContents()`、`pulseSections()`、`pulseComponents()` は各役割の Composable を持つファイルを返します。モバイルでは、`pulseMobileFeatureRoots()` と `pulseScreens()` が Screen について同じことをします。`pulseRepositoryClasses()`、`pulseRepositoryInterfaces()`、`pulseRepositories()` は Repository を、`pulseKoinModuleFiles()` は Koin モジュールを定義するファイルを返し、`pulseModule(layout)` はファイルが属するモジュールの名前を返します。
+内部で使用している Konsist クエリもすべて公開されています（`pulseViewModels()`、`pulseContainers()`、`pulseStateClasses()`、`pulseFeatureRoots()`、`pulseHosts()`、`pulseContents()`、`pulseSections()`、`pulseComponents()`、`pulseScreens()`、`pulseRepositories()`、`pulseUseCases()`、`pulseKoinModuleFiles()`、`pulseModule(layout)` など）。一覧は [ルール API](/ja/api/rules#クエリ) を参照してください。
 
 ```kotlin
 @Test
@@ -69,18 +69,15 @@ fun `every ViewModel lives in a feature package`() {
 }
 ```
 
-## ルールに見えないもの
+## 制約事項
 
-Konsist には ktlint のルールセットや detekt のプラグインのような読み込みの仕組みがありません。アーティファクト自身が勝手に走ることはできないので、呼び出すテストはプロジェクト側で書くことになります。
-
-Konsist が読むのはコンパイル済みのクラスではなくソースコードです。ライブラリ側の基底クラスを経由して `PulseViewModel` に到達する ViewModel は、その基底クラスが走査対象のソースにないため認識できません。
-
-Konsist は Gradle の build script も読まないので、モジュールの検査は import から依存を見つけます。build script で宣言していても、一度も import していない依存は見えません。
-
-対象が 0 件のときは成功します。PulsePlatform の型がまだないモジュールでも落ちないので、検査するコードより先にテストを置けます。
+- **Gradle プラグイン方式ではない** — Konsist は linter プラグインではなくテストとして動作するため、テストクラスから明示的に呼び出す必要があります。
+- **ソースコードベースの解析** — バイトコードではなく Kotlin ソースを解析します。外部ライブラリの基底クラスを経由して間接的に `PulseViewModel` を継承している場合は検出されません。
+- **import ベースのモジュール依存判定** — Gradle のビルドスクリプトではなくソース内の `import` 文から依存を読み取ります。宣言されているが未使用の依存関係は検出されません。
+- **対象が空の場合はパス** — 対象の宣言がまだ存在しない段階でもエラーにならないため、プロジェクト初期からテストを配置できます。
 
 ## 次のステップ
 
-- [UI の構成](/ja/guide/rules/ui) — PulsePlatform の中心にあるルール
-- [AI エージェントと作る](/ja/guide/ai-agents) — エージェント自身に作業をルールで確かめさせる
-- [ルール API](/ja/api/rules) — すべてのアサートとクエリのシグネチャ
+- [UI の構成](/ja/guide/rules/ui) — PulsePlatform の中核となる UI / MVI ルール
+- [AI エージェントと作る](/ja/guide/ai-agents) — AI 開発フローでのルール運用
+- [ルール API](/ja/api/rules) — 全アサーションとクエリのリファレンス

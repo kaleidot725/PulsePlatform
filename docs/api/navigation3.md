@@ -1,63 +1,63 @@
 # Navigation 3
 
-Everything on this page lives in the optional `navigation-desktop` artifact for the desktop and `navigation-mobile` for Android and iOS. On mobile, `rememberPulseViewModel` takes a `PulseViewModel<*, *, *>` and `rememberPulseContainer` does not exist. The package is
-`jp.kaleidot725.pulse.navigation`.
+All declarations on this page belong to `jp.kaleidot725.pulse.navigation` in `navigation-desktop` (desktop) and `navigation-mobile` (Android and iOS). On mobile, `rememberPulseViewModel` accepts `PulseViewModel<*, *, *>` and `rememberPulseContainer` is omitted.
 
-For how the pieces fit together, see the [Navigation 3 guide](/guide/navigation3). For using the
-core alone, see [ViewModel](/guide/viewmodel).
+For conceptual details, see the [Navigation 3 guide](/guide/navigation3).
 
 ## rememberPulseViewModel
 
 ```kotlin
+// navigation-desktop
 @Composable
-inline fun <reified ViewModel : PulseViewModel<*, *, *, *, *>> rememberPulseViewModel(
+inline fun <reified VM : PulseViewModel<*, *, *, *, *>> rememberPulseViewModel(
     key: String? = null,
-    noinline factory: () -> ViewModel,
-): ViewModel
+    noinline factory: () -> VM,
+): VM
 ```
 
-Creates a ViewModel held in the `ViewModelStore` of the current `ViewModelStoreOwner`. A
-composition restart reuses the instance rather than rebuilding it.
+```kotlin
+// navigation-mobile
+@Composable
+inline fun <reified VM : PulseViewModel<*, *, *>> rememberPulseViewModel(
+    key: String? = null,
+    noinline factory: () -> VM,
+): VM
+```
+
+Creates or retrieves a `PulseViewModel` stored in the current `LocalViewModelStoreOwner`.
 
 ### Parameters
 
 | Parameter | Type | Description |
 |---|---|---|
-| `key` | `String?` | Unique key within the owner. Defaults to the ViewModel's qualified class name |
-| `factory` | `() -> ViewModel` | Called once per owner to create the ViewModel |
+| `key` | `String?` | Unique key within the current `ViewModelStoreOwner`. Defaults to `VM::class.qualifiedName` (falling back to `simpleName` or `"PulseViewModel"`) |
+| `factory` | `() -> VM` | Factory invoked once per owner/key pair |
 
 ### Lifecycle behavior
 
-- The ViewModel is created on first composition and reused for every later composition under the same owner
-- `onSetup()` runs once, the first time a `PulseContent` observes the ViewModel
-- Rebuilding the composition does not repeat `onSetup()`
-- The ViewModel scope is cancelled when the owner's `ViewModelStore` is cleared
-- State is kept in memory only; it is not restored after process death
+- Created on first composition and reused across recompositions and composition restarts under the same owner.
+- `onSetup()` runs once when first observed by `PulseContent`.
+- `onCleared()` cancels `coroutineScope` when the owning `ViewModelStore` is cleared.
+- State is retained in memory only (not across process death).
 
 ### Owner resolution
 
-Internally this reads `LocalViewModelStoreOwner.current`. It keeps the instance in that owner's
-`ViewModelStore`, keyed by `key`. Whatever owner is in scope at the call site therefore decides how
-long the ViewModel lives. Anything that changes that owner changes the ViewModel's lifetime too.
+`rememberPulseViewModel` reads `LocalViewModelStoreOwner.current`:
 
-| Owner in scope | ViewModel lives |
+| Owner in scope | ViewModel lifetime |
 |---|---|
-| The Compose Desktop `Window` | As long as the screen; survives a composition restart |
-| A Navigation 3 entry, via `rememberPulseNavEntryDecorators()` as `NavDisplay`'s `entryDecorators` | As long as the route stays on the back stack; cancelled when the route is popped |
-| One you provide with `CompositionLocalProvider(LocalViewModelStoreOwner provides ...)` | As long as you keep that owner |
-| None provided by the host | `rememberPulseViewModel` fails with a message: nothing owns a lifetime, so provide an owner or use `mvi-desktop` alone |
+| Compose Desktop `Window`, Android `Activity`, or iOS Compose host | Lives for the lifetime of the host |
+| Navigation 3 back stack entry (with `rememberPulseNavEntryDecorators()`) | Lives while the route stays on the back stack; cleared when popped |
+| Custom `CompositionLocalProvider(LocalViewModelStoreOwner provides owner)` | Controlled by `owner` |
+| None (`null`) | Throws `IllegalStateException` |
 
-#### Two consequences worth planning for
+#### Keying and scoping notes
 
-- **`key` is unique per owner, not globally.** Two ViewModels of the same type under one owner collide,
-  and the default key is the class name. Give them explicit keys, or put them under different owners
-- **Nothing removes a ViewModel from its owner before the owner is cleared.** Creating ViewModels under a
-  long lived owner accumulates them for the life of that owner. Scope them to a narrower owner when
-  a screen creates ViewModels it will not need again
+- **Keys are scoped per owner.** If you create multiple instances of the same ViewModel type under one owner, pass distinct `key` values.
+- **Instances remain until the owner is cleared.** Scope route-specific ViewModels to a Navigation 3 entry rather than the top-level window or activity.
 
 ::: tip
-Tests can exercise both sides of this by providing their own owner. Keep it across a composition
-rebuild to reproduce a composition restart. Clear it to reproduce the screen going away.
+In tests, provide a custom `ViewModelStoreOwner` via `CompositionLocalProvider(LocalViewModelStoreOwner provides owner)` to simulate composition restarts (keep the owner) or teardown (call `owner.viewModelStore.clear()`).
 :::
 
 ### Example
@@ -65,11 +65,11 @@ rebuild to reproduce a composition restart. Clear it to reproduce the screen goi
 ```kotlin
 val viewModel = rememberPulseViewModel { CounterViewModel(CounterRepository()) }
 
-// Two instances of the same ViewModel type need distinct keys
+// Multiple instances of the same type require distinct keys
 val left = rememberPulseViewModel(key = "left") { CounterViewModel(leftRepository) }
 val right = rememberPulseViewModel(key = "right") { CounterViewModel(rightRepository) }
 
-// Scoped to a Navigation 3 destination instead of the whole screen
+// Scoped to a Navigation 3 destination
 NavDisplay(
     backStack = backStack,
     entryDecorators = rememberPulseNavEntryDecorators(),
@@ -92,15 +92,14 @@ inline fun <reified Container : PulseContainer<*, *>> rememberPulseContainer(
 ): Container
 ```
 
-Desktop only. Creates a Container that survives a composition restart. Its Unicast subscriptions stay alive.
-`PulseContainer.close()` is called when the owner's `ViewModelStore` is cleared.
+*Desktop only.* Creates or retrieves a `PulseContainer` stored in the current `LocalViewModelStoreOwner`. Unicast subscriptions stay active across composition restarts, and `close()` is called automatically when the owner's `ViewModelStore` is cleared.
 
 ### Parameters
 
 | Parameter | Type | Description |
 |---|---|---|
-| `key` | `String?` | Unique key within the owner. Defaults to the Container's qualified class name |
-| `factory` | `() -> Container` | Called once per owner to create the Container |
+| `key` | `String?` | Unique key within the current `ViewModelStoreOwner`. Defaults to `Container::class.qualifiedName` (falling back to `simpleName` or `"PulseContainer"`) |
+| `factory` | `() -> Container` | Factory invoked once per owner/key pair |
 
 ### Example
 
@@ -116,11 +115,12 @@ val container = rememberPulseContainer { CounterContainer(viewModels = listOf(vi
 fun <T : Any> rememberPulseNavEntryDecorators(): List<NavEntryDecorator<T>>
 ```
 
-The `NavEntryDecorator` list to pass to `NavDisplay`. It is what scopes ViewModels to a back stack
-entry. It holds two decorators: the saveable state holder one, and the ViewModel one.
+Returns the `NavEntryDecorator` list to pass to `NavDisplay`'s `entryDecorators` parameter:
 
-`NavDisplay` defaults `entryDecorators` to the saveable state holder alone. Passing the ViewModel
-decorator on its own would silently drop saveable state. This returns both.
+1. `rememberSaveableStateHolderNavEntryDecorator()`
+2. `rememberViewModelStoreNavEntryDecorator()`
+
+Because `NavDisplay` defaults to only the saveable state holder decorator, passing the ViewModel decorator alone would drop `rememberSaveable` state. This helper preserves both.
 
 ```kotlin
 NavDisplay(
@@ -128,7 +128,6 @@ NavDisplay(
     entryDecorators = rememberPulseNavEntryDecorators(),
     entryProvider = entryProvider {
         entry<Route.Counter> {
-            // Scoped to this entry: cancelled when the route is popped
             val viewModel = rememberPulseViewModel { CounterViewModel(CounterRepository()) }
             // ...
         }

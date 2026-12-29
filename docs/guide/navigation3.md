@@ -1,45 +1,27 @@
 # Navigation 3
 
-Two optional artifacts tie a `PulseViewModel`'s lifetime to a Navigation 3 back stack entry:
-`navigation-desktop` for the desktop, beside `mvi-desktop`, and `navigation-mobile` for Android and iOS, beside
-`mvi-mobile`. They share a package and an API, except that only the desktop one has
-`rememberPulseContainer`, since mobile has no Container. Everything on this page applies to both.
+PulsePlatform provides two optional Navigation 3 artifacts: `navigation-desktop` (alongside `mvi-desktop`) and `navigation-mobile` (alongside `mvi-mobile`). Both share the `jp.kaleidot725.pulse.navigation` package and API, except that `rememberPulseContainer` is available on desktop only.
 
-Neither `mvi-desktop` nor `mvi-mobile` has an opinion about lifetime. `PulseViewModel` is an
-`androidx.lifecycle.ViewModel`, so whichever `ViewModelStore` holds it decides how long it lives.
-This artifact supplies a store per back stack entry, and the composables that put a ViewModel into
-it.
+Because `PulseViewModel` extends `androidx.lifecycle.ViewModel`, its lifetime is determined by whichever `ViewModelStore` holds it. The navigation artifacts provide a `ViewModelStoreOwner` per back stack entry and helpers to store ViewModels and Containers in it.
 
-The wiring itself is in
-[Desktop quick start, step 5](/guide/getting-started#_5-scope-the-viewmodel-to-a-navigation-3-destination)
-and in [Mobile screens](/guide/mobile#with-navigation-3). This page explains what that wiring does.
+For full setup examples, see [Desktop quick start, step 5](/guide/getting-started#_5-scope-the-viewmodel-to-a-navigation-3-destination) and [Mobile screens](/guide/mobile#with-navigation-3).
 
 ## What the artifact adds
 
-Three composables on the desktop, two on mobile, and nothing else. The core does not depend on Navigation 3 or
-lifecycle-compose.
-
 | Composable | Role |
 |---|---|
-| `rememberPulseViewModel` | Creates a `PulseViewModel` in the `ViewModelStore` of the owner in scope, or returns the one already there |
-| `rememberPulseContainer` | The same for a `PulseContainer` (desktop only) |
-| `rememberPulseNavEntryDecorators` | The `NavEntryDecorator` list that makes each `NavDisplay` entry an owner |
+| `rememberPulseViewModel` | Creates or retrieves a `PulseViewModel` from the current `ViewModelStoreOwner` |
+| `rememberPulseContainer` | Creates or retrieves a `PulseContainer` from the current `ViewModelStoreOwner` (desktop only) |
+| `rememberPulseNavEntryDecorators` | Returns the `NavEntryDecorator` list required to scope ViewModels to each `NavDisplay` entry |
 
 ## How an owner is found
 
-`rememberPulseViewModel` reads `LocalViewModelStoreOwner.current` and keeps the instance in that
-owner's `ViewModelStore`. It never creates an owner of its own. Whatever owner is in scope at the
-call site decides the lifetime.
+`rememberPulseViewModel` reads `LocalViewModelStoreOwner.current` and stores the instance in that owner's `ViewModelStore`. Where you call it determines the ViewModel's lifetime:
 
-Where you call it changes which owner that is.
+- **Directly under `Window` or an `Activity`** — Scoped to the window or activity.
+- **Inside a `NavDisplay` destination** (with `rememberPulseNavEntryDecorators()`) — Scoped to that back stack entry.
 
-- **Directly under `Window` or an activity** — the owner is the window or the activity. The ViewModel lives as long as the screen
-- **Inside a `NavDisplay` destination** — with `rememberPulseNavEntryDecorators()` passed to
-  `NavDisplay`, each back stack entry carries its own owner. The ViewModel goes into that entry's
-  store
-
-It follows that nothing meant to belong to a route may be created above `NavDisplay`. A ViewModel
-created outside the destinations lands in the window's store and outlives every route.
+Always create route-scoped ViewModels inside the `entry` block rather than above `NavDisplay`; creating them above `NavDisplay` scopes them to the host window or activity instead.
 
 ```mermaid
 flowchart TB
@@ -61,33 +43,23 @@ flowchart TB
 
 ## Why both decorators
 
-`NavDisplay` defaults `entryDecorators` to a single decorator, the saveable state holder. That is
-what keeps `rememberSaveable` state across the back stack.
+By default, `NavDisplay` uses only `rememberSaveableStateHolderNavEntryDecorator()` to preserve `rememberSaveable` state across the back stack. Passing `rememberViewModelStoreNavEntryDecorator()` alone would replace that default and silently drop saveable state.
 
-Scoping ViewModels to an entry needs a second one: `rememberViewModelStoreNavEntryDecorator()` from
-`lifecycle-viewmodel-navigation3`. Passing only that one, though, replaces the default, and
-saveable state is silently lost.
-
-`rememberPulseNavEntryDecorators()` returns both, in the order `NavDisplay` expects. Making that
-mistake hard to make is part of why the artifact exists.
+`rememberPulseNavEntryDecorators()` returns both decorators in the required order so both `rememberSaveable` state and ViewModel scoping work together.
 
 ## Lifetime along the back stack
 
-The store belongs to the entry, so the ViewModel follows the route rather than the composition.
-
-| Route | ViewModel |
+| Back stack event | ViewModel behavior |
 |---|---|
-| Pushed | Created; `PulseContent` runs `onSetup()` once |
-| Covered by another destination | The composable goes, the entry stays. State and running coroutines are kept |
-| Returned to | The same instance is found; `onSetup()` is not repeated |
-| Popped | The entry's `ViewModelStore` is cleared: `onCleared()` cancels the scope and closes the Container |
-| Composition restarted under a surviving owner | Reused; state stands |
+| Route pushed | ViewModel created; `PulseContent` invokes `onSetup()` once |
+| Covered by another route | Composable leaves composition, but entry stays on stack; state and coroutines continue running |
+| Returned to | Existing instance reused; `onSetup()` is not repeated |
+| Route popped | Entry's `ViewModelStore` is cleared; `onCleared()` cancels `coroutineScope` and closes the Container |
+| Composition restarted under surviving owner | Existing instance reused; state preserved |
 
 ## Keys
 
-The key defaults to the ViewModel's qualified class name. A key is unique per owner, so two
-instances of one type under a single owner collide. Give them explicit keys. The demo's four areas
-are the same class, so all four carry a key.
+By default, the storage key is the ViewModel's qualified class name. Keys are unique per `ViewModelStoreOwner`, so if you create multiple instances of the same ViewModel type under one owner, pass explicit keys:
 
 ```kotlin
 val left = rememberPulseViewModel(key = "left") { CounterViewModel(leftRepository) }
@@ -96,16 +68,12 @@ val right = rememberPulseViewModel(key = "right") { CounterViewModel(rightReposi
 
 ## Without Navigation 3
 
-This artifact is not required. `PulseViewModel` is an `androidx.lifecycle.ViewModel`, so
-`viewModel()` and `koinViewModel()` build one just as well. `PulseContent` runs `onSetup()`
-whichever way it was built.
+The navigation artifacts are optional. Because `PulseViewModel` is an `androidx.lifecycle.ViewModel`, you can also create it with `viewModel()` or `koinViewModel()`. `PulseContent` still runs `onSetup()` automatically.
 
-What changes is teardown. `close()` is called by `onCleared()`, and only a `ViewModelStore` calls
-that. For holding one without a store, see
-[Driving the lifecycle yourself](/guide/viewmodel#driving-the-lifecycle-yourself).
+If you hold a ViewModel without any `ViewModelStore`, see [Driving the lifecycle yourself](/guide/viewmodel#driving-the-lifecycle-yourself) for manual cleanup.
 
 ## Next Steps
 
-- [Desktop quick start](/guide/getting-started#_5-scope-the-viewmodel-to-a-navigation-3-destination) — the wiring, step by step
-- [Navigation 3 API](/api/navigation3) — the full signatures and owner resolution rules
-- [ViewModel](/guide/viewmodel) — lifecycle hooks and state updates
+- [Desktop quick start](/guide/getting-started#_5-scope-the-viewmodel-to-a-navigation-3-destination) — Step-by-step Navigation 3 setup
+- [Navigation 3 API](/api/navigation3) — Full signatures and owner resolution details
+- [ViewModel](/guide/viewmodel) — Lifecycle hooks and state management

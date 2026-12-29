@@ -1,10 +1,10 @@
 # Host と Container
 
-デスクトップだけのものです。デスクトップのウィンドウにはいくつもの Content が同時に並び、`PulseContainer` はそれらの ViewModel の上に位置して、協調できるようにします。Host がそれを作り、Content を `PulseHost` で包みます。**Broadcast**、**Unicast の処理**、**View Refresh** の 3 つの調整機能を提供します。
+*デスクトップ専用。* デスクトップのウィンドウでは複数ペインを同時表示することが多く、それぞれが独自の `PulseViewModel` を持ちます。`PulseContainer` はそれらを束ね、**Broadcast**・**Unicast 処理**・**View Refresh** の 3 つの連携機能を提供します。feature の Host Composable が Container を生成し、配下を `PulseHost` で囲みます。
 
-## Container を作る
+## Container の作成
 
-調整したい ViewModel のリストを受け取るクラスを定義し、ViewModel と同じ階層で生成します。
+連携させる ViewModel のリストを受け取る `PulseContainer` サブクラスを定義し、ViewModel と同じスコープで生成します。
 
 ```kotlin
 class AppContainer(
@@ -22,40 +22,40 @@ val container = rememberPulseContainer {
 
 ## Broadcast
 
-登録済みの**すべての** ViewModel へ、型付きメッセージを同時に送ります。リスト内のすべての ViewModel が `onReceive(AppBroadcast.UserLoggedOut)` を受け取り、それぞれ独立して反応できます。
+`broadcast()` を呼ぶと、登録済みの全 ViewModel の `onReceive()` に型付きメッセージが一斉配信されます。
 
 ```kotlin
 container.broadcast(AppBroadcast.UserLoggedOut)
 ```
 
-### Broadcast を使う場面
+### 主な用途
 
-- 複数の ViewModel にまたがる状態の同期（テーマ変更、ロケール変更など）
-- 全体的な出来事の通知（セッション切れ、ネットワーク再接続など）
-- 複数の ViewModel が必要とするデータの伝播（更新されたユーザープロフィールなど）
+- 複数ペイン間の状態同期（テーマ変更、ロケール変更など）
+- グローバルイベントの通知（セッション切れ、ネットワーク再接続など）
+- 複数 ViewModel が参照する更新データの共有
 
 ## View Refresh
 
-`PulseHost` 配下の Compose ビューツリー全体を強制的に再構築します。
+`refresh()` を呼ぶと、`PulseHost` 配下のすべての `PulseContent` ツリーが再生成されます。
 
-::: tip 何がリセットされるか
-- **Compose の状態**（Composable 内の `remember { }` など）は**リセットされる**
-- **ViewModel の状態**（`PulseViewModel.state` の値）は**保持される**
+::: tip リセットされるもの・維持されるもの
+- **Compose の状態**（Composable 内の `remember { }` など）は **リセット** されます。
+- **ViewModel の状態**（`PulseViewModel.state`）は **維持** され、`onSetup()` も再実行されません。
 :::
 
 ```kotlin
 container.refresh()
 ```
 
-### Refresh を使う場面
+### 主な用途
 
-- レイアウト全体に影響するテーマやロケールの変更を適用する
-- 壊れた Compose の状態から復帰する
-- 状態変化に反応しない Composable を強制的に作り直す
+- レイアウト全体に影響するテーマ・ロケール変更の即時反映
+- 複数ペインの一時的な UI 状態の一括リセット
+- 状態変化だけでは再初期化されない Composable の再生成
 
-## PulseHost の中で使う
+## PulseHost での利用
 
-`PulseHost` は Container の内部キーを読み、コンテンツを `CompositionLocalProvider` で包みます。`PulseHost` 内の `PulseContent` は `refresh()` に自動的に反応します。
+`PulseHost` は Container の内部キーを `CompositionLocalProvider` で伝播させ、配下の `PulseContent` が `refresh()` に追従できるようにします。また、コンテンツラムダに `onRefresh` と `onBroadcast` を渡します。
 
 ```kotlin
 PulseHost(container = appContainer) { onRefresh, onBroadcast ->

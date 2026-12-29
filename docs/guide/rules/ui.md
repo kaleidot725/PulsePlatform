@@ -1,86 +1,91 @@
 # UI structure
 
-These rules decide how a feature is split and what each part may hold. They are the core of PulsePlatform: the library has one piece for each role, and the rules check that every piece is where it belongs. Desktop apps run them with `assertPulseMviConventions()`, mobile apps with `assertPulseMobileConventions()`. Both run the same rules for states, messages, sections, components and previews; only the layout of a feature differs. A failure names the declaration or file and says how to fix it.
+UI structure rules define how features are organized into packages and what responsibilities each layer can hold. Use `assertPulseMviConventions()` for desktop apps and `assertPulseMobileConventions()` for mobile apps. Both share the same rules for states, messages, pure composables, and previews, differing only in feature layout.
 
 ## States and messages
 
-These rules are the same on the desktop and on mobile.
+These rules apply identically to desktop and mobile:
 
-| Check | Rule | Why |
+| Check | Rule | Rationale |
 |---|---|---|
-| States are data types | a `PulseState` is a `data class` or `data object` | `StateFlow` drops an emission equal to the last one, and Compose skips a composable whose arguments are equal. Without `equals` the screen recomposes on every update |
-| Messages are sealed classes | an Action, Event, Broadcast or Unicast is a `sealed class`, and each case inside it is a `data class` or `data object`; a message with one case may be a single `data class` or `data object`, and an interface is never one | each one is consumed by a `when`. Sealing is what turns a new case into a compile error instead of a branch nobody wrote, and `data` lets a case compare and print by its value |
-| States and messages live in Contracts | a `PulseState`, Action, Event, Broadcast or Unicast is in a `…Contracts.kt` file in the package of a ViewModel or Container | they are what a ViewModel or a Container agrees on, so a reader finds them in one file beside the class that uses them: `PulseAreaContracts.kt` beside `PulseAreaViewModel`, `PulseCountContracts.kt` beside `PulseCountContainer` |
-| Names follow the base class | a `PulseViewModel` is named `…ViewModel`, a `PulseContainer` is named `…Container` | both are `ViewModel` subclasses to the compiler, so the name is what tells a reader which one this is |
-| Data lives in the state | a ViewModel and a Container declare no `var` property | a `var` beside the state changes without an emission, so nothing recomposes |
+| States are data types | Every `PulseState` must be a `data class` or `data object` | `StateFlow` conflates equal emissions and Compose skips recomposition for equal inputs; structural equality is required |
+| Messages are sealed classes | Every `PulseAction`, `PulseEvent`, `PulseBroadcast`, or `PulseUnicast` must be a `sealed class` with `data class`/`data object` cases (or a single `data class`/`data object`). Interfaces are disallowed | Enables exhaustive `when` checks and value-based equality/printing with a consistent style |
+| States and messages live in Contracts | State and message declarations must live in a `…Contracts.kt` file in the same package as their `PulseViewModel` or `PulseContainer` | Keeps each ViewModel's or Container's public contract in one predictable file |
+| Names follow the base class | `PulseViewModel` subclasses must end with `ViewModel`; `PulseContainer` subclasses must end with `Container` | Makes the role of each `ViewModel` subclass immediately clear |
+| Data lives in the state | `PulseViewModel` and `PulseContainer` subclasses must not declare `var` properties | Mutable fields outside `StateFlow` bypass Compose observation and cause stale UI |
 
 ## Desktop
 
-A feature is split into four roles. The **host** is what a route shows: it creates the ViewModels and the Container and lays the contents out. A **content** is the part one ViewModel answers for and binds it with `PulseContent`. A **section** draws a part of the screen from a state and callbacks, and a **component** is a small building block. Sections and components are both pure; only their role differs.
+Desktop features are organized into four roles:
 
-The package decides which is which, so names stay free except the host's. The root of a feature is the package its `content` package sits in, and it holds the host (a file named `…Host`), the Container and the Container's Contracts. Each content has a package of its own under `content`, with its ViewModel and Contracts beside it. Sections and components may sit at the root of the feature or inside the one content that uses them, and those three are the only packages under the root. A pure helper the whole feature uses, such as a label read with `stringResource`, goes in `component`; a composable that only returns a value is not a view, so it needs no preview.
+- **Host (`…Host.kt`)** — Sits at the feature root alongside the Container. Creates ViewModels and the Container, wraps the layout in `PulseHost`, and arranges Contents.
+- **Content (`content/<name>/`)** — Binds a single `PulseViewModel` using `PulseContent`. Sits alongside its ViewModel and Contracts file.
+- **Section (`section/`)** — Pure composable that renders a screen region from state and callbacks.
+- **Component (`component/`)** — Pure, reusable UI building block (or pure feature helper).
 
-```
+Package names determine each file's role. The feature root is the package containing `content`. Only `content`, `section`, and `component` are allowed as subpackages under a feature root. Composables that return a value (such as a `stringResource` helper) are not treated as UI views and do not require previews.
+
+```text
 count/
-├── PulseCountHost.kt          # host
+├── PulseCountHost.kt          # Host
 ├── PulseCountContainer.kt
-├── PulseCountContracts.kt     # the Container's broadcasts and unicasts
-├── component/                 # components shared by the feature
+├── PulseCountContracts.kt     # Container Broadcast and Unicast
+├── component/                 # Feature-wide pure components
 │   └── PulseCountHeader.kt
 └── content/
     └── area/
-        ├── PulseAreaContent.kt    # content
+        ├── PulseAreaContent.kt    # Content
         ├── PulseAreaViewModel.kt
-        ├── PulseAreaContracts.kt  # the ViewModel's state, actions and events
-        ├── section/               # sections of this content
+        ├── PulseAreaContracts.kt  # ViewModel State, Action, and Event
+        ├── section/               # Content-scoped sections
         │   └── PulseAreaSection.kt
-        └── component/             # components of this content
+        └── component/             # Content-scoped components
             └── PulseAreaCell.kt
 ```
 
-| Check | Rule | Why |
+| Check | Rule | Rationale |
 |---|---|---|
-| ViewModels live in contents | a `PulseViewModel` is under `content`, outside `section` and `component` | a ViewModel answers for one content, so it sits beside the composable that binds it and the pure parts below never see it |
-| Containers live at the feature root | a `PulseContainer` is in the package that holds `content` | the Container coordinates every content of the feature, so it sits beside the host that creates it |
-| Hosts compose contents | a composable at the feature root is in a file named `…Host` and does not call `PulseContent` | binding a ViewModel in the host instead of a content is how a host grows into the file that knows everything |
-| Features have only their packages | inside a feature, every file is at the root or under `content`, `section` or `component`; generated code under `build/generated` is skipped | a package of its own, such as `text`, is one more place nobody decided on |
-| Contents bind a ViewModel | a file with a composable under `content`, outside `section` and `component`, calls `PulseContent` | the content is the only place a ViewModel and the UI meet. A file that binds nothing is a section in the wrong package |
-| Sections and components are pure | a composable under `section` or `component` takes no `…ViewModel` or `…Container` parameter, and calls neither `PulseContent` nor `PulseHost` | data and callbacks are what make them previewable on their own and reusable |
-| Sections and components have previews | every public composable under `section` or `component` has a matching `@Preview` | a preview is all a pure composable needs to be seen on its own, and it is the first thing that breaks when the composable does |
+| ViewModels live in contents | Every `PulseViewModel` sits under `content`, outside `section` and `component` | Keeps each ViewModel next to its binding Content and hidden from pure UI |
+| Containers live at the feature root | Every `PulseContainer` sits in the package containing `content` | Places the Container beside the Host that creates it |
+| Hosts compose contents | Composable files at the feature root must be named `…Host` and must not call `PulseContent` | Prevents the Host from turning into a god composable that binds ViewModels directly |
+| Features have only their packages | Files below the feature root must be under `content`, `section`, or `component` (`build/generated` is ignored) | Avoids ad-hoc subpackages (e.g., `util`, `text`) with unclear ownership |
+| Contents bind a ViewModel | Composable files under `content` (outside `section`/`component`) must call `PulseContent` | Ensures only ViewModel-binding composables live in `content`; pure UI belongs in `section`/`component` |
+| Sections and components are pure | Composables under `section` or `component` must not accept `…ViewModel`/`…Container` parameters or call `PulseContent`/`PulseHost` | Keeps UI stateless, reusable, and previewable in isolation |
+| Sections and components have previews | Every public composable under `section` or `component` must have a matching `@Preview` | Guarantees pure UI remains previewable and catches broken previews on refactors |
 
 ## Mobile
 
-An app built on [`mvi-mobile`](/guide/mobile) calls `assertPulseMobileConventions()` in place of `assertPulseMviConventions()`. A phone shows one screen at a time and `mvi-mobile` has no Container, so a feature is one **screen** and one ViewModel, with no host and no `content` package. The root of a feature is the package its ViewModel sits in. The screen sits there too, in a file named `…Screen`, and binds the ViewModel with `PulseContent`. Sections and components work as on the desktop, and `section` and `component` are the only packages under the root. The layout checks in the table replace the desktop's; everything else on this page applies unchanged.
+Apps using [`mvi-mobile`](/guide/mobile) run `assertPulseMobileConventions()`. Because a phone shows one screen at a time without a Container, each feature has a single **Screen** and a single **ViewModel** at the feature root (the package containing the ViewModel). Only `section` and `component` are allowed under the root.
 
-```
+```text
 counter/
-├── CounterScreen.kt       # screen: binds CounterViewModel with PulseContent
+├── CounterScreen.kt       # Screen: binds CounterViewModel with PulseContent
 ├── CounterViewModel.kt
-├── CounterContracts.kt    # the ViewModel's state, actions and events
+├── CounterContracts.kt    # ViewModel State, Action, and Event
 ├── section/
 │   └── CounterSection.kt
 └── component/
     └── CounterBadge.kt
 ```
 
-| Check | Rule | Why |
+| Check | Rule | Rationale |
 |---|---|---|
-| Features have one ViewModel | a `PulseViewModel` is outside `section`, `component` and `content`, and no other ViewModel shares its package | one screen is one ViewModel; a second one is a second screen without a feature of its own |
-| Screens bind their ViewModel | a composable at the feature root is in a file named `…Screen` and calls `PulseContent`, and every ViewModel has such a screen beside it | the screen is what a route shows and the only place the ViewModel and the UI meet |
-| Features have only their packages | inside a feature, every file is at the root or under `section` or `component`; generated code is skipped | a package of its own is one more place nobody decided on |
+| Features have one ViewModel | Every `PulseViewModel` must be outside `section`, `component`, and `content`, and be the only ViewModel in its package | Enforces one screen per feature package |
+| Screens bind their ViewModel | Composable files at the mobile feature root must be named `…Screen` and call `PulseContent`; every ViewModel must have such a screen in its package | Keeps ViewModel binding at the single route entry point |
+| Features have only their packages | Files below the feature root must be under `section` or `component` (`build/generated` is ignored) | Prevents ad-hoc subpackages |
 
 ## Previews
 
-A preview matches its section or component by name: `<Name>_Preview`, or `<Name>_Preview_<Condition>` for a particular state. One match is enough, and one with several states can have one per condition. A preview named any other way does not count, which is how a renamed composable left without its preview is caught.
+Every public composable under `section` or `component` must have at least one `@Preview` (or multipreview annotation starting with `Preview`) named `<Name>_Preview` or `<Name>_Preview_<Condition>`:
 
-| Preview | Matches `PulseTextButton` |
+| Preview function name | Matches `PulseTextButton` |
 |---|---|
-| `PulseTextButton_Preview` | yes |
-| `PulseTextButton_Preview_Disabled` | yes |
-| `PulseTextButton_Preview_Disabled_Dark` | yes |
-| `PulseTextButtonPreview` | no |
+| `PulseTextButton_Preview` | Yes |
+| `PulseTextButton_Preview_Disabled` | Yes |
+| `PulseTextButton_Preview_Disabled_Dark` | Yes |
+| `PulseTextButtonPreview` | No |
 
 ## Next steps
 
-- [Domain and data](/guide/rules/domain) — repositories and use cases
-- [Rules API](/api/rules) — the signature of every assertion and query
+- [Domain and data](/guide/rules/domain) — Repository and use case conventions
+- [Rules API](/api/rules) — Full signatures for all assertions and queries

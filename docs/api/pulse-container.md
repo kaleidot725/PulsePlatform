@@ -4,12 +4,12 @@
 abstract class PulseContainer<Broadcast : PulseBroadcast, Unicast : PulseUnicast>(
     viewModels: List<PulseViewModel<*, *, *, Broadcast, Unicast>>,
     coroutineDispatcher: CoroutineDispatcher = Dispatchers.Default,
-)
+) : ViewModel()
 ```
 
-Desktop only. Coordinates multiple `PulseViewModel` instances. Provides broadcast delivery, child unicast handling, and view refresh.
+*Desktop only.* Extends `androidx.lifecycle.ViewModel` to coordinate multiple `PulseViewModel` instances via broadcast delivery, unicast collection, and view refresh.
 
-The internal unicast collector uses `Dispatchers.Default`. Another dispatcher can be passed to the constructor.
+On initialization, `PulseContainer` subscribes to each registered ViewModel's `unicast` flow using `CoroutineStart.UNDISPATCHED` on `SupervisorJob() + coroutineDispatcher`.
 
 ## Methods
 
@@ -19,7 +19,7 @@ The internal unicast collector uses `Dispatchers.Default`. Another dispatcher ca
 fun broadcast(broadcast: Broadcast)
 ```
 
-Delivers `broadcast` to every `PulseViewModel` registered at construction time. It calls each ViewModel's `onReceive()`.
+Calls `onReceive(broadcast)` on every `PulseViewModel` passed to the constructor:
 
 ```kotlin
 container.broadcast(AppBroadcast.UserLoggedOut)
@@ -33,7 +33,7 @@ container.broadcast(AppBroadcast.UserLoggedOut)
 open fun onReceived(unicast: Unicast)
 ```
 
-Called when a registered `PulseViewModel` emits an unicast. `PulseContainer` collects each ViewModel's `unicast` flow internally and forwards each value to this hook.
+Invoked whenever a registered `PulseViewModel` emits a unicast message:
 
 ```kotlin
 override fun onReceived(unicast: AppUnicast) {
@@ -51,7 +51,7 @@ override fun onReceived(unicast: AppUnicast) {
 fun refresh()
 ```
 
-Bumps the container's internal key, and `PulseHost` re-creates every `PulseContent` block inside it. ViewModel state is preserved; only Compose state is discarded.
+Increments the container's internal key, causing every `PulseContent` under `PulseHost` to recreate its Compose subtree. ViewModel state is preserved; Compose-level `remember` state is reset.
 
 ```kotlin
 container.refresh()
@@ -65,7 +65,7 @@ container.refresh()
 fun close()
 ```
 
-Cancels the Container scope and stops collecting Unicast messages from the ViewModels. Call it when the Container is gone for good. `rememberPulseContainer` calls it for you when the owning `ViewModelStore` is cleared.
+Cancels the Container's internal `CoroutineScope` and stops collecting unicast flows. Invoked automatically by `onCleared()` when the owning `ViewModelStore` is cleared (for example, when created via `rememberPulseContainer`).
 
 ```kotlin
 container.close()
@@ -84,14 +84,10 @@ class AppContainer(
     }
 }
 
-// Usage
 val container = rememberPulseContainer {
     AppContainer(viewModels = listOf(sidebarViewModel, contentViewModel))
 }
 
-// Send to all ViewModels
 container.broadcast(AppBroadcast.Sync)
-
-// Reconstruct view tree
 container.refresh()
 ```

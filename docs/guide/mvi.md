@@ -1,6 +1,6 @@
 # MVI
 
-The library follows the MVI (Model-View-Intent) pattern, and the data flow below is the same on the desktop and on mobile. A desktop window adds three ways for its ViewModels to work together — **Broadcast**, **Unicast** and **View Refresh** — through a Container. Mobile has no Container, so the sections from Broadcast Flow to View Refresh Flow apply to the desktop only.
+PulsePlatform implements the unidirectional MVI (Model-View-Intent) pattern on both desktop and mobile. On desktop, `PulseContainer` adds three multi-ViewModel coordination mechanisms: **Broadcast**, **Unicast**, and **View Refresh**.
 
 ## Data Flow
 
@@ -26,7 +26,7 @@ flowchart TB
 
 ## Broadcast Flow
 
-When multiple ViewModels need to react to the same event, use `PulseContainer.broadcast()`:
+*Desktop only.* Use `PulseContainer.broadcast()` to deliver a typed message to every registered ViewModel at once:
 
 ```mermaid
 flowchart LR
@@ -37,7 +37,7 @@ flowchart LR
 
 ## Unicast Flow
 
-When a child ViewModel needs to notify its parent Container, use `PulseViewModel.unicast()`:
+*Desktop only.* Use `PulseViewModel.unicast()` to send a typed message up to the parent `PulseContainer`:
 
 ```mermaid
 flowchart LR
@@ -48,40 +48,37 @@ flowchart LR
 
 ## View Refresh Flow
 
-`Container.refresh()` forces the Compose view tree to reconstruct. ViewModel states are **preserved**; only the Composables are re-created:
+*Desktop only.* `PulseContainer.refresh()` forces the Compose subtree inside `PulseHost` to reconstruct. ViewModel state is preserved; only Compose-level state (`remember`) is reset:
 
 ```mermaid
 flowchart TB
-    R["Container.refresh()"] --> H["PulseHost sees a new key"]
+    R["Container.refresh()"] --> H["PulseHost publishes a new key"]
     H --> P["PulseContent subtree re-created via key()"]
-    P --> V["ViewModel untouched<br/>onSetup() is not repeated"]
+    P --> V["ViewModel preserved<br/>onSetup() is not repeated"]
 ```
 
 ## Component Responsibilities
 
 | Component | Responsibility |
 |---|---|
-| `PulseState` | Immutable snapshot of UI data |
-| `PulseAction` | User intent — what the user wants to do |
-| `PulseEvent` | One-time side effect — navigation, dialog, snackbar |
-| `PulseBroadcast` | Cross-ViewModel notification from Container (desktop) |
-| `PulseUnicast` | Child-to-parent notification from ViewModel (desktop) |
-| `PulseViewModel` | Owns state; handles actions and broadcasts; can emit unicasts |
-| `PulseContainer` | Coordinates ViewModels; enables broadcast, unicast handling, and refresh (desktop) |
-| `PulseHost` | Compose wrapper that propagates container key (desktop) |
-| `PulseContent` | Compose wrapper that observes a ViewModel |
+| `PulseState` | Immutable snapshot of UI state |
+| `PulseAction` | User intent dispatched from the UI |
+| `PulseEvent` | One-time UI side effect (navigation, dialog, snackbar) |
+| `PulseBroadcast` | Cross-ViewModel notification sent from a Container (desktop) |
+| `PulseUnicast` | Child-to-parent notification sent from a ViewModel to its Container (desktop) |
+| `PulseViewModel` | Owns state, handles actions and broadcasts, emits events and unicasts |
+| `PulseContainer` | Coordinates ViewModels via broadcast, unicast handling, and view refresh (desktop) |
+| `PulseHost` | Scopes a Container to a Compose subtree and propagates its refresh key (desktop) |
+| `PulseContent` | Binds a ViewModel to Compose, observing state and collecting events |
 
 ## Lifecycle
 
 ::: tip
-`onSetup()` runs once, when `PulseContent` first observes the ViewModel. The ViewModel stays active for as long as its `ViewModelStoreOwner` lives. A composition restart never repeats setup. Neither does `refresh()`.
+`onSetup()` runs once when `PulseContent` first observes a ViewModel. Neither recomposition nor `refresh()` repeats `onSetup()`.
 
-Which owner that is decides the ViewModel's lifetime.
-
-- Created under the host owner, it stays alive for the whole screen
-- Created inside a Navigation 3 destination, it is scoped to that back stack entry: covered by another destination it is kept, and popping the route cancels it
-
-The demo builds every destination the second way. See [Navigation 3](/guide/navigation3).
+The owning `ViewModelStoreOwner` controls the ViewModel's lifetime:
+- Under a window or activity owner, it lives for the lifetime of that host.
+- Under a Navigation 3 destination, it lives while that route stays on the back stack and is cleared when popped (see [Navigation 3](/guide/navigation3)).
 :::
 
 ```mermaid
@@ -89,7 +86,7 @@ flowchart TB
     subgraph create["Creation"]
         direction TB
         A["rememberPulseViewModel creates the ViewModel"]
-        A --> B["Kept in the owner's ViewModelStore"]
+        A --> B["Stored in the owner's ViewModelStore"]
         B --> C["PulseContent observes it"]
         C --> D["onSetup() runs once"]
         D --> E["coroutineScope active"]

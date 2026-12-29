@@ -1,11 +1,10 @@
 # Host and Container
 
-Desktop only. A desktop window shows several contents at once, and `PulseContainer` sits above their ViewModels so they can work together. The host creates it and wraps the contents in `PulseHost`. It provides three coordination capabilities: **broadcast**, **unicast handling**, and **view refresh**.
+*Desktop only.* A desktop window often displays multiple panes at once, each backed by its own `PulseViewModel`. `PulseContainer` coordinates those ViewModels by providing **broadcast**, **unicast handling**, and **view refresh**. The feature's Host composable creates the Container and wraps its contents in `PulseHost`.
 
 ## Creating a Container
 
-Define a class that takes the list of ViewModels you want to coordinate, and instantiate it at the
-same level as those ViewModels.
+Subclass `PulseContainer` and pass the list of ViewModels it coordinates. Instantiate the Container in the same scope as those ViewModels:
 
 ```kotlin
 class AppContainer(
@@ -23,8 +22,7 @@ val container = rememberPulseContainer {
 
 ## Broadcast
 
-Send a typed message to **all** registered ViewModels simultaneously. Every ViewModel in the list
-receives `onReceive(AppBroadcast.UserLoggedOut)` and reacts independently.
+Call `broadcast()` to send a typed message to every registered ViewModel simultaneously. Each ViewModel receives the message in `onReceive()` and reacts independently:
 
 ```kotlin
 container.broadcast(AppBroadcast.UserLoggedOut)
@@ -32,17 +30,17 @@ container.broadcast(AppBroadcast.UserLoggedOut)
 
 ### When to use Broadcast
 
-- Synchronizing state across multiple ViewModels (e.g., theme change, locale change)
-- Notifying all ViewModels of a global event (e.g., session expiry, network reconnected)
-- Propagating data that multiple ViewModels need (e.g., updated user profile)
+- Synchronizing cross-pane state (such as theme or locale changes)
+- Propagating global events (such as session expiration or network reconnection)
+- Sharing updated data that multiple ViewModels need
 
 ## View Refresh
 
-Force the entire Compose view tree under `PulseHost` to reconstruct.
+Call `refresh()` to force every `PulseContent` under `PulseHost` to reconstruct its Compose subtree:
 
 ::: tip What gets reset?
-- **Compose state** (e.g., `remember { }` inside Composables) is **reset**
-- **ViewModel state** (values in `PulseViewModel.state`) is **preserved**
+- **Compose state** (such as `remember { }` inside composables) is **reset**.
+- **ViewModel state** (`PulseViewModel.state`) is **preserved**, and `onSetup()` does not re-run.
 :::
 
 ```kotlin
@@ -51,18 +49,18 @@ container.refresh()
 
 ### When to use Refresh
 
-- Applying a theme or locale change that affects the whole layout
-- Recovering from a corrupted Compose state
-- Forcing re-creation of composables that don't respond to state changes
+- Applying layout-wide theme or locale changes
+- Resetting transient UI state across multiple panes at once
+- Re-initializing composables that do not react to state updates
 
 ## Using inside PulseHost
 
-`PulseHost` reads the Container's internal key and wraps content in a `CompositionLocalProvider`. `PulseContent` composables inside `PulseHost` automatically respond to `refresh()`:
+`PulseHost` observes the Container's internal key and exposes it through a `CompositionLocalProvider` so nested `PulseContent` blocks react to `refresh()`. It also passes `onRefresh` and `onBroadcast` callbacks to its content lambda:
 
 ```kotlin
 PulseHost(container = appContainer) { onRefresh, onBroadcast ->
-    // onRefresh() calls container.refresh()
-    // onBroadcast(b) calls container.broadcast(b)
+    // onRefresh() invokes container.refresh()
+    // onBroadcast(b) invokes container.broadcast(b)
 
     Button(onClick = { onBroadcast(AppBroadcast.Sync) }) {
         Text("Sync All")

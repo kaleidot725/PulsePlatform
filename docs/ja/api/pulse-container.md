@@ -4,12 +4,12 @@
 abstract class PulseContainer<Broadcast : PulseBroadcast, Unicast : PulseUnicast>(
     viewModels: List<PulseViewModel<*, *, *, Broadcast, Unicast>>,
     coroutineDispatcher: CoroutineDispatcher = Dispatchers.Default,
-)
+) : ViewModel()
 ```
 
-デスクトップだけのものです。複数の `PulseViewModel` インスタンスを調整します。Broadcast の配信、子からの Unicast の処理、View Refresh を提供します。
+*デスクトップ専用。* `androidx.lifecycle.ViewModel` を継承し、複数の `PulseViewModel` 間で Broadcast 配信・Unicast 収集・View Refresh を行う基底クラスです。
 
-内部の Unicast 収集には `Dispatchers.Default` を使います。コンストラクタで別のディスパッチャを渡すこともできます。
+初期化時に `SupervisorJob() + coroutineDispatcher` 上で `CoroutineStart.UNDISPATCHED` を用いて各 ViewModel の `unicast` Flow を購読します。
 
 ## メソッド
 
@@ -19,7 +19,7 @@ abstract class PulseContainer<Broadcast : PulseBroadcast, Unicast : PulseUnicast
 fun broadcast(broadcast: Broadcast)
 ```
 
-生成時に登録されたすべての `PulseViewModel` に `broadcast` を届けます。各 ViewModel の `onReceive()` を呼びます。
+コンストラクタに渡されたすべての `PulseViewModel` に対して `onReceive(broadcast)` を呼び出します。
 
 ```kotlin
 container.broadcast(AppBroadcast.UserLoggedOut)
@@ -33,7 +33,7 @@ container.broadcast(AppBroadcast.UserLoggedOut)
 open fun onReceived(unicast: Unicast)
 ```
 
-登録済みの `PulseViewModel` が Unicast を発行したときに呼ばれます。`PulseContainer` は各 ViewModel の `unicast` Flow を内部で収集します。値をこのフックに転送します。
+登録済みの `PulseViewModel` が Unicast を発行したときに呼び出されます。
 
 ```kotlin
 override fun onReceived(unicast: AppUnicast) {
@@ -51,7 +51,7 @@ override fun onReceived(unicast: AppUnicast) {
 fun refresh()
 ```
 
-Container の内部キーを進めます。`PulseHost` 内のすべての `PulseContent` ブロックが作り直されます。ViewModel の状態は保持され、Compose の状態だけが破棄されます。
+内部キーをインクリメントし、`PulseHost` 配下のすべての `PulseContent` ツリーを再生成させます。ViewModel の状態は維持され、Compose 側の `remember` 状態のみリセットされます。
 
 ```kotlin
 container.refresh()
@@ -65,13 +65,13 @@ container.refresh()
 fun close()
 ```
 
-Container のスコープをキャンセルし、ViewModel からの Unicast の収集を止めます。Container が完全に不要になったときに呼んでください。`rememberPulseContainer` を使っていれば、所有する `ViewModelStore` が破棄されるときに自動で呼ばれます。
+Container の内部 `CoroutineScope` をキャンセルし、Unicast の購読を停止します。`rememberPulseContainer` で生成した場合は `ViewModelStore` クリア時に `onCleared()` から自動呼び出しされます。
 
 ```kotlin
 container.close()
 ```
 
-## 例
+## 使用例
 
 ```kotlin
 class AppContainer(
@@ -84,14 +84,10 @@ class AppContainer(
     }
 }
 
-// 使い方
 val container = rememberPulseContainer {
     AppContainer(viewModels = listOf(sidebarViewModel, contentViewModel))
 }
 
-// すべての ViewModel へ送る
 container.broadcast(AppBroadcast.Sync)
-
-// ビューツリーを再構築する
 container.refresh()
 ```

@@ -1,20 +1,20 @@
 # Mobile screens
 
-`mvi-mobile` is PulsePlatform's MVI artifact for Compose Multiplatform on Android and iOS. A phone shows one screen at a time, and one ViewModel is enough for it, so a mobile feature is one **screen** that binds one ViewModel. There is no Container to coordinate several ViewModels, and the artifact leaves out what only a Container needs. The rules check this shape with [`assertPulseMobileConventions()`](/guide/rules/ui#mobile).
+`mvi-mobile` is PulsePlatform's MVI artifact for Compose Multiplatform on Android and iOS. Because a phone displays one screen at a time, each mobile feature consists of one **Screen** bound to one `PulseViewModel`, without `PulseContainer`. You can enforce this structure with [`assertPulseMobileConventions()`](/guide/rules/ui#mobile).
 
 ## What the artifact holds
 
-The package is the same as on the desktop, `jp.kaleidot725.pulse.mvi`, and so is the behaviour of what is kept: `onSetup` runs the first time `PulseContent` observes the ViewModel, `cancel` and `close` end the work it started, and events are buffered until the UI collects them. `PulseViewModel` takes three type parameters instead of five, and has no `onReceive` or `unicast`.
+`mvi-mobile` uses the same `jp.kaleidot725.pulse.mvi` package and runtime semantics as `mvi-desktop` (`onSetup()` runs once on first observation, `cancel()`/`close()` cancel `coroutineScope`, and events are buffered). `PulseViewModel` takes three type parameters (`UiState`, `UiAction`, `Event`) and omits Container-related APIs:
 
-| Kept | Left out |
+| Included | Omitted |
 |---|---|
 | `PulseState`, `PulseAction`, `PulseEvent` | `PulseBroadcast`, `PulseUnicast` |
-| `PulseViewModel<State, Action, Event>` | `PulseContainer` |
+| `PulseViewModel<UiState, UiAction, Event>` | `PulseContainer` |
 | `PulseContent` | `PulseHost` |
 
 ## A screen
 
-The screen is what a route shows and the one place the ViewModel meets the UI. It creates the ViewModel with whatever creates ViewModels in the app — `viewModel()` from lifecycle-viewmodel-compose on Android and iOS alike, `koinViewModel()`, or `rememberPulseViewModel` from `navigation-mobile` — and binds it with `PulseContent`. It hands the state and callbacks to its sections, and turns the events that leave the screen, such as going back, into callbacks of its own, so navigation stays with whoever shows the screen.
+The Screen composable is the entry point for a route and the only place where the ViewModel connects to the UI. Obtain the ViewModel using `viewModel()`, `koinViewModel()`, or `rememberPulseViewModel()` (from `navigation-mobile`), bind it with `PulseContent`, pass state and callbacks to pure sections, and delegate navigation events via screen callbacks:
 
 ```kotlin
 @Composable
@@ -35,14 +35,14 @@ fun CounterScreen(onBack: () -> Unit) {
 
 ## How long a ViewModel lives
 
-`PulseViewModel` is an `androidx.lifecycle.ViewModel`, so the `ViewModelStoreOwner` that holds it decides its lifetime, on Android and on iOS. `viewModel()` called in a screen keeps the ViewModel in the owner in scope: the activity on Android and the owner Compose provides on iOS, or the back stack entry under Navigation 3. A configuration change on Android reuses the instance, so `onSetup` does not run again and the state stands. Leaving the screen for good clears the owner, and `onCleared` cancels the work the ViewModel started.
+`PulseViewModel` extends `androidx.lifecycle.ViewModel`, so its lifetime is tied to the `ViewModelStoreOwner` in scope—an Android `Activity`, the Compose host on iOS, or a Navigation 3 back stack entry. On Android, configuration changes retain the ViewModel instance without re-running `onSetup()`. When the owner is cleared, `onCleared()` cancels `coroutineScope`.
 
 ## With Navigation 3
 
-`navigation-mobile` scopes a screen's ViewModel to its Navigation 3 back stack entry. Pass `rememberPulseNavEntryDecorators()` to `NavDisplay`, and create the ViewModel inside the screen with `rememberPulseViewModel`, or with `viewModel()`, which finds the same entry owner. The ViewModel then lives exactly as long as its route stays on the back stack: covered by another screen it keeps its state and its work, and popped it is cleared. [Navigation 3](/guide/navigation3) explains how the owner is found.
+Add `navigation-mobile` to scope each screen's ViewModel to its Navigation 3 back stack entry. Pass `rememberPulseNavEntryDecorators()` to `NavDisplay` and create the ViewModel inside the destination with `rememberPulseViewModel` (or `viewModel()`). State and coroutines stay alive while another screen covers the route, and are cleared when the route is popped. See [Navigation 3](/guide/navigation3) for details.
 
 ```kotlin
-// build.gradle.kts, commonMain
+// build.gradle.kts (commonMain)
 implementation("com.github.kaleidot725.PulsePlatform:navigation-mobile:<version>")
 ```
 
@@ -74,7 +74,7 @@ fun CounterScreen(onBack: () -> Unit) {
 
 ## Next steps
 
-- [Mobile quick start](/guide/getting-started-mobile) — build and check a counter screen
-- [UI structure rules](/guide/rules/ui#mobile) — the mobile layout, rule by rule
-- [Navigation 3](/guide/navigation3) — how a back stack entry owns a ViewModel
-- [ViewModel](/guide/viewmodel) — state, actions, events and the lifecycle hooks
+- [Mobile quick start](/guide/getting-started-mobile) — Build and test a counter screen
+- [UI structure rules](/guide/rules/ui#mobile) — Mobile feature layout rules
+- [Navigation 3](/guide/navigation3) — Back stack–scoped ViewModel lifetimes
+- [ViewModel](/guide/viewmodel) — Lifecycle hooks, state updates, and events

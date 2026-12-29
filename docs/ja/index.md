@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: PulsePlatform
-  text: AI エージェントでデスクトップアプリとモバイルアプリを作る
-  tagline: AI エージェントに適切なコードを書かせ、アイデアをアプリの形にするためのフレームワーク。技術基盤は Compose Multiplatform です。
+  text: AI エージェントでデスクトップ・モバイルアプリを開発する
+  tagline: Compose Multiplatform 向けの実行可能なアーキテクチャルールと Kotlin MVI ライブラリ。AI が生成するコードの品質と一貫性を保ちます。
   actions:
     - theme: brand
       text: PulsePlatform とは
@@ -18,21 +18,21 @@ hero:
 
 features:
   - icon: 💡
-    title: アイデアからアプリへ
-    details: 作りたいものを伝えれば、エージェントがデスクトップアプリ、Android と iOS のアプリ、またはその両方として作ります。コードをどこに置くかはフレームワークが決めるので、エージェントはアイデアの実現に集中できます。
+    title: アイデアをそのままアプリに
+    details: デスクトップ（JVM）、モバイル（Android・iOS）、またはその両方を 1 つのコードベースで開発できます。モジュール構成や UI の配置ルールが明確なため、設計の迷いを減らし機能開発に集中できます。
   - icon: 🤖
-    title: AI エージェントに適切なコードを
-    details: エージェントはコードを書き、1 本のテストを実行し、何をどこへ動かすかを読みます。「アーキテクチャに従って」を通すべき検査に変えるので、アプリが大きくなっても形が崩れません。
+    title: AI エージェント向けの設計
+    details: アーキテクチャ規約をユニットテストとして実行できます。ルール違反があれば対象ファイルと修正内容がエラーとして表示されるため、AI エージェントがコンパイルエラーと同じ感覚で自動修正できます。
   - icon: ✅
-    title: 実行できるルール
-    details: UI の構成、State、Repository、モジュール間の依存、Koin、文言を、自分のテストスイートの 1 本のテストで検査します。失敗するとファイルの名前と直し方が示されます。
+    title: テストとして実行できるルール
+    details: UI 構成、State やメッセージの型、Repository、モジュール間依存、Koin 設定、文字列リソースの使用を Konsist テストで一括検証できます。
   - icon: 🧩
-    title: どの画面も同じ形に
-    details: Section と Component はデータとコールバックだけを受け取り、ViewModel を結びつける場所は 1 つです。ルールが求める部品をライブラリが持っているので、正しい構成がいちばん書きやすい構成になります。
+    title: 統一された画面構造
+    details: 状態を持たない純粋な Section / Component と、ViewModel を接続する層を明確に分離します。ルールが求める構成をそのまま自然に書ける MVI ライブラリを提供します。
   - icon: 🪟
-    title: デスクトップとモバイルは別のプロダクト
-    details: デスクトップのウィンドウにはいくつものパネルが並び、Container がその間でメッセージを運びます。スマートフォンは 1 つの画面に ViewModel が 1 つです。両者が共有するのは domain と data で、画面は共有しません。
+    title: デスクトップとモバイルを適切に分離
+    details: デスクトップは PulseContainer で複数ペインを連携させ、モバイルは 1 画面 1 ViewModel でシンプルに保ちます。domain や data は共有しつつ、UI はプラットフォームごとに最適化できます。
   - icon: 🛠️
-    title: Compose Multiplatform が基盤
-    details: すべて Kotlin と Compose で書きます。デスクトップは JVM で、モバイルは Android と iOS で動きます。State・Action・Event による MVI で、どのプラットフォームでも状態は一方向に流れます。
+    title: Compose Multiplatform ベース
+    details: JVM デスクトップ、Android、iOS のすべてを Kotlin と Compose で記述します。State・Action・Event による単方向データフローで状態管理を一貫させます。
 ---

@@ -1,4 +1,4 @@
-# Composables
+# Composable
 
 ## PulseHost
 
@@ -13,18 +13,18 @@ fun <Broadcast : PulseBroadcast, Unicast : PulseUnicast> PulseHost(
 )
 ```
 
-デスクトップだけのものです。`PulseContainer` をこのサブツリーにスコープします。自身は UI を描画せず、役割は 2 つです。Container のキーを公開して、内側の `PulseContent` が `container.refresh()` に反応できるようにします。コンテンツブロックには `onRefresh` と `onBroadcast` を渡します。
+*デスクトップ専用。* `PulseContainer` を Compose サブツリーにスコープします。自身の UI は描画せず、Container のリフレッシュキーを `CompositionLocalProvider` で配下の `PulseContent` に伝播するとともに、`onRefresh` と `onBroadcast` コールバックを `content` へ提供します。
 
-アプリには複数置くことができます。デモでは、Container を所有する各 destination がそれぞれ自分の `PulseHost` を持っています。
+1 つのアプリ内に複数の `PulseHost` を配置できます（例: ナビゲーション先ごとに 1 つ）。
 
 ### パラメータ
 
 | パラメータ | 型 | 説明 |
 |---|---|---|
-| `container` | `PulseContainer<Broadcast, Unicast>` | 観測する Container |
-| `content` | `@Composable (onRefresh, onBroadcast) -> Unit` | 2 つのコールバックを受け取るコンテンツブロック |
+| `container` | `PulseContainer<Broadcast, Unicast>` | 監視対象の Container |
+| `content` | `@Composable (onRefresh: () -> Unit, onBroadcast: (Broadcast) -> Unit) -> Unit` | `onRefresh` と `onBroadcast` を受け取るコンテンツブロック |
 
-### 例
+### 使用例
 
 ```kotlin
 PulseHost(container = appContainer) { onRefresh, onBroadcast ->
@@ -45,6 +45,7 @@ PulseHost(container = appContainer) { onRefresh, onBroadcast ->
 ## PulseContent
 
 ```kotlin
+// mvi-desktop
 @Composable
 fun <
     State : PulseState,
@@ -52,36 +53,43 @@ fun <
     Event : PulseEvent,
     Broadcast : PulseBroadcast,
     Unicast : PulseUnicast,
->
-PulseContent(
+> PulseContent(
     viewModel: PulseViewModel<State, Action, Event, Broadcast, Unicast>,
     onEvent: (Event) -> Unit = {},
     content: @Composable (State, (Action) -> Unit) -> Unit = { _, _ -> },
 )
 ```
 
-`PulseViewModel` を観測し、コンテンツブロックに状態と Action のディスパッチャを渡します。インスタンスを最初に観測したときに `onSetup()` を実行しますが、キャンセルは行いません。`mvi-mobile` では型パラメータ 3 つの `PulseViewModel<State, Action, Event>` を受け取り、`PulseHost` がないので Refresh でコンテンツを作り直すこともありません。
+```kotlin
+// mvi-mobile
+@Composable
+fun <State : PulseState, Action : PulseAction, Event : PulseEvent> PulseContent(
+    viewModel: PulseViewModel<State, Action, Event>,
+    onEvent: (Event) -> Unit = {},
+    content: @Composable (State, (Action) -> Unit) -> Unit = { _, _ -> },
+)
+```
 
-1 つのインスタンスは、同時に 1 つの `PulseContent` からだけ観測してください。`event` は単一消費者のチャネルです。
+`PulseViewModel` を Compose にバインドし、`state` の購読、`event` の `onEvent` への転送、および `content` への `(state, onAction)` 受け渡しを行います。
+
+`event` は単一コンシューマのチャネルのため、1 つの ViewModel インスタンスは同時に 1 つの `PulseContent` からのみ監視してください。
 
 ### パラメータ
 
 | パラメータ | 型 | 説明 |
 |---|---|---|
-| `viewModel` | `PulseViewModel<State, Action, Event, Broadcast, Unicast>` | 観測する ViewModel |
-| `onEvent` | `(Event) -> Unit` | ViewModel が発行した一度きりの副作用ごとに呼ばれる |
-| `content` | `@Composable (State, (Action) -> Unit) -> Unit` | 現在の状態を描画する。Action を送るためのディスパッチャを受け取る |
+| `viewModel` | `PulseViewModel<...>` | 監視対象の ViewModel |
+| `onEvent` | `(Event) -> Unit` | 単発 `Event` 受信時のコールバック（`rememberUpdatedState` により常に最新ラムダを使用） |
+| `content` | `@Composable (State, (Action) -> Unit) -> Unit` | 現在状態と Action ディスパッチャを受け取る UI ブロック |
 
 ### ライフサイクルの挙動
 
-- `PulseContent` は ViewModel をキャンセルしない。後始末は所有者の責務
-- `LaunchedEffect(viewModel)` が `event` を収集する。届け先は常に最新の `onEvent`
-- `onSetup()` は、`PulseContent` が ViewModel を最初に観測したときに一度だけ実行される
-- 所有する `ViewModelStoreOwner` が破棄されると、スコープがキャンセルされる
-- コンポジションを離れて戻ってきても（別のナビゲーション destination がルートを覆う場合など）`onSetup()` は繰り返されない
-- `PulseHost` の内側では `key(containerKey)` で包まれる。`refresh()` で作り直される
+- `LaunchedEffect(viewModel)` 内で `viewModel.setupOnce()` を呼び出し、初回監視時のみ `onSetup()` を実行します。
+- `PulseContent` 自体は ViewModel のキャンセル・クローズを行いません（終了処理は `ViewModelStoreOwner` または手動呼び出しの責務）。
+- コンポジションからの離脱・再入では `onSetup()` は再実行されません。
+- デスクトップ（`mvi-desktop`）では `content` が `key(containerKey)` でラップされており、`PulseContainer.refresh()` 時に ViewModel の状態を維持したまま Compose サブツリーを再生成します。
 
-### 例
+### 使用例
 
 ```kotlin
 PulseContent(

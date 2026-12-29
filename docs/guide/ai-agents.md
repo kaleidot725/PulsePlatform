@@ -1,22 +1,22 @@
 # Building with AI agents
 
-An AI agent follows the code around it and the instructions it is given, and it checks its work by running what it can run. PulsePlatform puts the architecture where the agent already looks: in a test that fails with a message saying what to fix.
+AI agents rely on fast feedback loops. Instead of hoping an agent remembers architectural instructions from a prompt, PulsePlatform encodes those conventions as unit tests with actionable failure messages.
 
 ## How the loop works
 
-The agent writes a screen, runs the tests, and reads the failures. A rule that fails names the declaration or file and says where it belongs, so the agent fixes it the same way it fixes a compile error. Nothing depends on the agent remembering a style guide, and a person reviewing the change sees code that already has the agreed shape.
+When an agent implements a feature, it runs the test suite. Any architectural violation fails a test, identifies the offending file or declaration, and states how to fix it. The agent resolves the failure the same way it fixes a compiler error, so reviewers receive code that already conforms to the project's structure.
 
 ```mermaid
 flowchart LR
-    W["Agent writes a screen"] --> T["Runs the tests"]
-    T -- "a rule fails" --> M["Reads which file and what to move"]
+    W["Agent implements feature"] --> T["Runs unit tests"]
+    T -- "Rule fails" --> M["Reads file path and fix message"]
     M --> W
-    T -- "all pass" --> R["Ready for review"]
+    T -- "All pass" --> R["Ready for review"]
 ```
 
 ## 1. Add the rules test
 
-Add the `architecture` artifact to the tests and write one test that runs every group the project uses. Desktop apps call `assertPulseMviConventions()` and mobile apps `assertPulseMobileConventions()`. The other groups are shared.
+Add the `architecture` artifact to your test dependencies and create a single test that runs the rule groups your project adopts:
 
 ```kotlin
 class PulsePlatformConventionTest {
@@ -32,25 +32,24 @@ class PulsePlatformConventionTest {
 }
 ```
 
-## 2. Tell the agent about it
+## 2. Document the test in agent instructions
 
-Agents read an instructions file at the root of the repository, such as `CLAUDE.md` or `AGENTS.md`. Say there which test holds the rules, how to run it, and that it must pass before a change is done. Pointing at this site gives the agent the reasoning behind each rule.
+In your repository's agent instructions file (`AGENTS.md`, `CLAUDE.md`, etc.), tell the agent which test enforces the architecture and require it to pass before finishing a task:
 
 ```markdown
 ## UI architecture
 
 This app follows PulsePlatform (https://kaleidot725.github.io/PulsePlatform/).
-The rules are checked by `PulsePlatformConventionTest`. Run `./gradlew test`
-after every change to a screen; a change is done only when it passes. When a
-rule fails, move the code where the failure message says instead of changing
-the test.
+Architecture rules are enforced by `PulsePlatformConventionTest`.
+Run `./gradlew test` after UI or module changes and ensure it passes before finishing.
+If a rule fails, fix the code according to the failure message rather than modifying the test.
 ```
 
-## 3. Read a failure
+## 3. Reading a failure
 
-A failure names the rule, says how to fix it, and lists the files or declarations that break it. This one comes from a mobile app whose root composable was named `UnboundPage`.
+Each failure reports the rule name, remediation guidance, and the exact files or declarations involved. For example, if a mobile feature's root composable is named `UnboundPage` instead of `…Screen`:
 
-```
+```text
 Assert 'screens are named Screen' was violated (1 time).
 Name the file `…Screen`, or move the composable into `section` or `component`.
 Invalid files:
@@ -59,7 +58,7 @@ Invalid files:
 
 ## Tips
 
-- Add the test before the code. An empty project passes, so the rules are in place from the first screen an agent writes
-- Keep the test in the normal test task. An agent runs `./gradlew test`, and a rule in a separate task is a rule it never sees
-- Leave a rule out rather than ignore it. Each check is public on its own, so a project that disagrees with one can [call the rest](/guide/rules/#choosing-the-rules)
-- Let the library carry the shape. An agent that starts from `PulseContent` and a section with callbacks already writes what the rules ask
+- **Add the test early.** Empty projects pass, so every feature from the very first screen is validated automatically.
+- **Keep it in the default test task.** Agents routinely run `./gradlew test` (or `./gradlew testDebugUnitTest`); rules hidden in a custom Gradle task are easily missed.
+- **Opt out cleanly if needed.** Every individual assertion is public, so if a rule does not fit your project, call only the assertions you want (see [Choosing the rules](/guide/rules/#choosing-the-rules)).
+- **Start from library primitives.** Pointing agents at `PulseContent` and pure sections/components naturally guides them toward the expected structure.

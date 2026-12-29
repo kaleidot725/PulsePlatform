@@ -1,44 +1,54 @@
 # PulsePlatform とは
 
-PulsePlatform は、AI エージェントでデスクトップアプリとモバイルアプリを作るためのフレームワークです。エージェントに適切なコードを書かせ、アイデアをアプリの形にし、アプリが大きくなってもその形を保つことを目指しています。ルールとライブラリの 2 つでできていて、ルールはプロジェクトが実行するテスト、ライブラリはそのルールが求める部品です。技術基盤は Compose Multiplatform で、デスクトップアプリは JVM で動き、Android と iOS のアプリは Kotlin のコードを共有します。
+PulsePlatform は、Compose Multiplatform を使ってデスクトップ（JVM）およびモバイル（Android・iOS）アプリを開発するためのアーキテクチャルールセットと Kotlin MVI ライブラリです。人間と AI エージェントのどちらが実装しても、プロジェクトが大きくなってもコードの一貫性を保てるように設計されています。
+
+PulsePlatform は次の 2 つの要素で構成されます。
+
+1. **アーキテクチャルール（`architecture`）** — ユニットテストとして実行する [Konsist](https://docs.konsist.lemonappdev.com/) アサーションです。規約違反があると対象ファイルと修正方法をエラーメッセージで出力します。
+2. **MVI・Navigation ライブラリ（`mvi-*` / `navigation-*`）** — ルールに沿った構造を自然に実装するための軽量なコンポーネント群（`PulseViewModel`、`PulseContainer`、`PulseContent`、`PulseHost`、Navigation 3 ヘルパー）です。
 
 ## アイデアからアプリへ
 
-あなたはアプリで何をしたいかを伝えます。エージェントはライブラリの部品でそれを書き、ルールをまとめた 1 本のテストを実行し、失敗が示す箇所を直して、テストが通るまで繰り返します。あなたがレビューするのは、すでに決めた形になっているコードです。次のアイデアも、誰が書いても同じ形の上に作られます。この流れの準備は [AI エージェントと作る](/ja/guide/ai-agents) で説明しています。
+実装したい機能を AI エージェントに指示し、PulsePlatform のライブラリを使ってコードを生成させ、最後にアーキテクチャテストを実行します。ファイルの配置ミスやミュータブルな状態、ハードコードされた文言などがあればテストが失敗し、修正すべき箇所が明示されます。レビュー時にはすでに規約に沿ったコードになっているため、規模が大きくなっても設計が崩れません。
 
-## なぜルールが先なのか
+具体的な導入手順は [AI エージェントと作る](/ja/guide/ai-agents) を参照してください。
 
-AI エージェントは、コンパイルが通り、最初から動く画面を書きます。自分では保てないのは、そのまわりのコードの形です。ある画面は Section で ViewModel を結びつけ、別の画面は State の隣に `var` を置き、また別の画面は domain に文言を置きます。どの選択もそれ自体は動くので、コードベースは少しずつずれていきます。
+## なぜルールを先に置くのか
 
-プロンプトやスタイルガイドに書いたルールは読み飛ばされます。失敗するテストになったルールはそうはいきません。PulsePlatform のルールは [Konsist](https://docs.konsist.lemonappdev.com/) のアサートで、自分のテストスイートの 1 本のテストから呼びます。コードがずれるとテストが失敗し、ファイルの名前と、何をどこへ動かすかを示します。エージェントはそのメッセージを読み、コンパイルエラーと同じようにコードを直します。
+AI エージェントはコンパイルが通り動作する画面を素早く書けますが、構造面では徐々にばらつきが生じます。たとえば再利用コンポーネントの中で直接 ViewModel を参照したり、State の外に `var` プロパティを持ったり、domain 層に画面表示用の文字列を埋め込んだりします。
 
-もう半分がライブラリです。ルールは、ViewModel を結びつける場所が 1 つであること、Section と Component がデータとコールバックだけを受け取ること、State が 1 つの不変な値であることを求めます。ライブラリはそれをいちばん書きやすい画面の書き方にするので、ルールに従うために余計なコードを書く必要はありません。
+プロンプトやドキュメントに書いた規約は見落とされがちですが、失敗するユニットテストであれば必ず検出されます。PulsePlatform のルールは違反ファイル名と修正方針を返すため、AI エージェントはコンパイルエラーと同じループで修正できます。
 
-## ルールが扱うもの
+ライブラリ側も、1 つの ViewModel につき 1 箇所でバインドする `PulseContent` や不変 State 更新など、ルールに沿った書き方がもっともシンプルになるよう設計されています。
 
-| 範囲 | 検査する内容 |
+## ルールが検証する範囲
+
+| カテゴリ | 検証内容 |
 |---|---|
-| [UI の構成](/ja/guide/rules/ui) | feature を、ViewModel を結びつける場所と Section・Component にどう分けるか、State とメッセージ、Preview |
-| [ドメインとデータ](/ja/guide/rules/domain) | Repository がデータをどう公開するか、UseCase を書く価値があるのはどんなときか |
-| [モジュールと Koin](/ja/guide/rules/modules) | どのモジュールがどのモジュールに依存してよいか、その中のパッケージ、Koin のモジュールをどこで定義するか |
-| [文言](/ja/guide/rules/text) | ユーザーが読む文字列がすべて文字列リソースから来ていて、アプリを翻訳できること |
+| [UI の構成](/ja/guide/rules/ui) | feature 内のパッケージ構成、ViewModel のバインド箇所、State・メッセージの型定義、`@Preview` の命名 |
+| [ドメインとデータ](/ja/guide/rules/domain) | Repository の公開型（`Flow` / `StateFlow` / `Result<V, E>`）と UseCase の粒度 |
+| [モジュールと Koin](/ja/guide/rules/modules) | Clean Architecture のモジュール依存方向、レイヤー内パッケージ、Desktop/Mobile 分離、Koin モジュール配置 |
+| [文言](/ja/guide/rules/text) | ユーザー向け文言を文字列リソースから取得していること、domain 層に自然言語リテラルがないこと |
 
 ## デスクトップとモバイル
 
-PulsePlatform で作るデスクトップアプリとモバイルアプリは、それぞれの使われ方に合わせた別のプロダクトです。共有するのは domain と data だけで、画面は共有しません。両方を作るアプリは `desktop/` と `mobile/` に分けて置きます。詳しくは [デスクトップとモバイル](/ja/guide/rules/modules#デスクトップとモバイル) を見てください。ルールとコアはどのプラットフォームでも同じです。`PulseViewModel` は 1 つの不変な State を持ち、Action を処理して Event を発行し、`PulseContent` がそれを UI に結びつけます。違うのは、1 つの画面に ViewModel がいくつあるかです。
+デスクトップのウィンドウとスマートフォンの画面では操作体系が異なります。PulsePlatform では両者を別々の UI プロダクトとして扱い、画面ではなく `core` モジュール（`domain`、`data`、`designsystem`、`ui`）を共有します。両プラットフォームを 1 リポジトリで開発する場合は `desktop/` と `mobile/` にディレクトリを分けます（詳しくは [デスクトップとモバイル](/ja/guide/rules/modules#デスクトップとモバイル) を参照）。
 
-デスクトップのウィンドウには、サイドバー、エディタ、インスペクタが同時に並びます。それぞれが自分の ViewModel を持つ **Content** で、**Host** がそれを並べ、その上の **Container** が Content の間でメッセージを運びます。スマートフォンは一度に 1 つの画面しか表示しないので、**Screen** が ViewModel を 1 つ持って自分で結びつけ、Container はありません。
+MVI のコア（`PulseViewModel` と `PulseContent`）は共通ですが、1 画面あたりの ViewModel の扱い方が異なります。
+
+- **デスクトップ（`mvi-desktop`）** — サイドバー・エディタ・インスペクタなど複数ペインを同時表示できます。各ペインが独自の `PulseViewModel` を持つ **Content** となり、**Host** がそれらを配置し、`PulseContainer` が Broadcast・Unicast・Refresh で連携させます。
+- **モバイル（`mvi-mobile`）** — 1 度に 1 画面を表示するため、1 つの **Screen** が 1 つの `PulseViewModel` をバインドします。`PulseContainer` はありません。
 
 | | デスクトップ | モバイル |
 |---|---|---|
 | アーティファクト | `mvi-desktop` | `mvi-mobile` |
 | ターゲット | JVM（Compose Desktop） | Android、iOS（Compose Multiplatform） |
-| feature の単位 | Host、その Content、Container | Screen 1 つと ViewModel 1 つ |
-| ViewModel を結びつける場所 | 各 Content | Screen |
-| ViewModel 間のメッセージ | Container を通る Broadcast と Unicast | なし |
-| ルール | `assertPulseMviConventions()` | `assertPulseMobileConventions()` |
+| feature の構成 | Host、複数の Content、Container | 1 つの Screen と 1 つの ViewModel |
+| ViewModel のバインド箇所 | 各 Content | Screen |
+| ViewModel 間の通信 | `PulseContainer` 経由の Broadcast / Unicast | なし |
+| アーキテクチャルール | `assertPulseMviConventions()` | `assertPulseMobileConventions()` |
 
-```
+```text
 デスクトップ                             モバイル
 counter/                                 counter/
 ├── CounterHost.kt                       ├── CounterScreen.kt
@@ -56,19 +66,19 @@ counter/                                 counter/
 
 ## アーティファクト
 
-PulsePlatform は JitPack で 5 つのアーティファクトとして公開しています。ルールはどのプラットフォームでも使い、MVI と Navigation 3 のアーティファクトはターゲットに合わせて選びます。
+PulsePlatform は JitPack で 5 つのアーティファクトとして公開されています。
 
-| アーティファクト | 役割 | プラットフォーム |
+| アーティファクト | 役割 | 対象プラットフォーム |
 |---|---|---|
-| `architecture` | ルール。テストから呼ぶ Konsist のアサート | JVM で動き、デスクトップとモバイルのコードを検査する |
-| `mvi-desktop` | `PulseViewModel`、`PulseContainer`、`PulseHost`、`PulseContent`、5 つのマーカーインターフェース | デスクトップ |
+| `architecture` | Konsist ベースのアーキテクチャルール | JVM で実行（Desktop / Mobile のソースを検査） |
+| `mvi-desktop` | `PulseViewModel`、`PulseContainer`、`PulseHost`、`PulseContent`、5 つのマーカーインターフェース | デスクトップ（JVM） |
 | `mvi-mobile` | `PulseViewModel`、`PulseContent`、3 つのマーカーインターフェース | Android、iOS |
-| `navigation-desktop` | ViewModel と Container を Navigation 3 のバックスタックエントリに結びつける | デスクトップ |
-| `navigation-mobile` | ViewModel を Navigation 3 のバックスタックエントリに結びつける | Android、iOS |
+| `navigation-desktop` | Navigation 3 連携（`rememberPulseViewModel`、`rememberPulseContainer`、`rememberPulseNavEntryDecorators`） | デスクトップ（JVM） |
+| `navigation-mobile` | Navigation 3 連携（`rememberPulseViewModel`、`rememberPulseNavEntryDecorators`） | Android、iOS |
 
 ## インストール
 
-`settings.gradle.kts` に JitPack を追加し、`build.gradle.kts` にプラットフォームに合ったアーティファクトを追加します。`<version>` は [GitHub Releases](https://github.com/kaleidot725/PulsePlatform/releases) のタグに置き換えてください。
+`settings.gradle.kts` に JitPack リポジトリを追加し、`build.gradle.kts` に対象プラットフォーム用のアーティファクトを追加します。`<version>` には [GitHub Releases](https://github.com/kaleidot725/PulsePlatform/releases) のタグを指定してください。
 
 ```kotlin
 // settings.gradle.kts
@@ -80,7 +90,7 @@ dependencyResolutionManagement {
 ```
 
 ```kotlin
-// build.gradle.kts — デスクトップ
+// build.gradle.kts（デスクトップ）
 dependencies {
     implementation("com.github.kaleidot725.PulsePlatform:mvi-desktop:<version>")
     implementation("com.github.kaleidot725.PulsePlatform:navigation-desktop:<version>")
@@ -89,7 +99,7 @@ dependencies {
 ```
 
 ```kotlin
-// build.gradle.kts — モバイル（Compose Multiplatform）
+// build.gradle.kts（モバイル — Compose Multiplatform）
 kotlin {
     sourceSets {
         commonMain.dependencies {
@@ -100,12 +110,12 @@ kotlin {
 }
 
 dependencies {
-    // ルールは Android のユニットテストで実行する
+    // アーキテクチャルールは Android の JVM ユニットテストで実行します
     testImplementation("com.github.kaleidot725.PulsePlatform:architecture:<version>")
 }
 ```
 
-## 要件
+## 動作要件
 
 | 要件 | バージョン |
 |---|---|
@@ -116,7 +126,7 @@ dependencies {
 
 ## 次のステップ
 
-- [デスクトップのクイックスタート](/ja/guide/getting-started) — Host、Content、Container を持つカウンターのウィンドウ
-- [モバイルのクイックスタート](/ja/guide/getting-started-mobile) — Android と iOS のカウンター画面
-- [AI エージェントと作る](/ja/guide/ai-agents) — エージェントが自分の作業を確かめられるようにルールを用意する
-- [ルール](/ja/guide/rules/) — すべてのルールとその理由
+- [デスクトップのクイックスタート](/ja/guide/getting-started) — Host・Content・Container を使ったカウンターアプリを作成
+- [モバイルのクイックスタート](/ja/guide/getting-started-mobile) — Android / iOS 向けのカウンター画面を作成
+- [AI エージェントと作る](/ja/guide/ai-agents) — AI 開発フローにアーキテクチャテストを組み込む
+- [ルール](/ja/guide/rules/) — 各ルールセットの詳細を確認

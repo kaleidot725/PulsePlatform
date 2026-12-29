@@ -1,24 +1,24 @@
 # Rules
 
-The rules are what PulsePlatform asks of the code around it, written as [Konsist](https://docs.konsist.lemonappdev.com/) assertions that your own test suite runs. They are published as the `architecture` artifact and run on the JVM, so they check desktop apps and the Kotlin of Android and iOS apps alike. They recognise the Pulse types by their fully qualified names and depend on neither `mvi-desktop` nor `mvi-mobile`, so adding them to a mobile app's tests puts no desktop classes on the classpath.
+PulsePlatform's architecture rules are [Konsist](https://docs.konsist.lemonappdev.com/) assertions published in the `architecture` artifact. They run on the JVM and inspect Kotlin sources for both desktop and mobile (Android/iOS) projects. Because they match PulsePlatform types by fully qualified name, `architecture` depends on neither `mvi-desktop` nor `mvi-mobile`.
 
-The compiler already rejects what the types can express: a ViewModel must implement `onAction`, and its message types must be the ones its Container knows. The rules cover what the types cannot, each a habit with a consequence that is easy to miss in review and easy for an AI agent to drift from. A failure names the file or declaration and says how to fix it, so a person or an agent can act on it without opening this site.
+While the Kotlin compiler enforces type signatures (such as implementing `onAction` and matching Broadcast/Unicast types), the rules enforce structural conventions that types cannot express. Every failure names the offending file or declaration and provides concrete fix instructions.
 
-The rules come in groups, one assertion each. Every group can be used without the others.
+Each rule group is exposed as a standalone assertion and can be adopted independently:
 
-| Assertion | What it checks | Page |
+| Assertion | What it checks | Guide |
 |---|---|---|
-| `assertPulseMviConventions()` | a desktop feature split into a host, contents, sections and components; states and messages; previews | [UI structure](/guide/rules/ui) |
-| `assertPulseMobileConventions()` | a mobile feature as one screen and one ViewModel; states and messages; previews | [UI structure](/guide/rules/ui#mobile) |
-| `assertPulseProductConventions()` | each product's features held to its own view layout, in an app on the desktop and on mobile | [Modules and Koin](/guide/rules/modules#desktop-and-mobile) |
-| `assertPulseDomainConventions()` | how a repository hands out its data, and what earns a use case its place | [Domain and data](/guide/rules/domain) |
-| `assertPulseModuleConventions()` | which module may depend on which, and the packages inside the domain, the data layer and the design system | [Modules and Koin](/guide/rules/modules) |
-| `assertPulseKoinConventions()` | where Koin modules are declared | [Modules and Koin](/guide/rules/modules#koin) |
-| `assertPulseResourceConventions()` | where the text a user reads comes from | [Text](/guide/rules/text) |
+| `assertPulseMviConventions()` | Desktop feature structure (Host, Content, Section, Component), states, messages, and `@Preview` | [UI structure](/guide/rules/ui) |
+| `assertPulseMobileConventions()` | Mobile feature structure (one Screen and one ViewModel), states, messages, and `@Preview` | [UI structure](/guide/rules/ui#mobile) |
+| `assertPulseProductConventions()` | Applies desktop rules to `desktop/` features and mobile rules to `mobile/` features | [Modules and Koin](/guide/rules/modules#desktop-and-mobile) |
+| `assertPulseDomainConventions()` | Repository return types (`Flow`, `StateFlow`, `Result<V, E>`) and use case rules | [Domain and data](/guide/rules/domain) |
+| `assertPulseModuleConventions()` | Clean Architecture module dependency directions, layer packages, and product isolation | [Modules and Koin](/guide/rules/modules) |
+| `assertPulseKoinConventions()` | Ensures Koin modules are declared only in the app layer | [Modules and Koin](/guide/rules/modules#koin) |
+| `assertPulseResourceConventions()` | Keeps user-facing text in string resources and out of the domain layer | [Text](/guide/rules/text) |
 
 ## Setup
 
-Add the artifact to the test classpath, then write one test that runs the groups the project uses. Konsist itself comes with the artifact, so there is nothing else to declare. `scopeFromProduction()` reads the project's main source sets, `commonMain` and `iosMain` included, and leaves test code out.
+Add `architecture` to your test dependencies (Konsist is included transitively) and invoke the rule groups you want in a unit test. `Konsist.scopeFromProduction()` scans all production source sets (`jvmMain`, `commonMain`, `androidMain`, `iosMain`, etc.) while excluding test sources.
 
 ```kotlin
 // build.gradle.kts
@@ -32,7 +32,7 @@ class PulsePlatformConventionTest {
     @Test
     fun `follows the PulsePlatform conventions`() {
         val scope = Konsist.scopeFromProduction()
-        scope.assertPulseMviConventions() // assertPulseMobileConventions() on mobile
+        scope.assertPulseMviConventions() // or assertPulseMobileConventions() on mobile
         scope.assertPulseDomainConventions()
         scope.assertPulseModuleConventions()
         scope.assertPulseKoinConventions()
@@ -43,7 +43,7 @@ class PulsePlatformConventionTest {
 
 ## Choosing the rules
 
-Each check is public on its own. A project that disagrees with one can run the others.
+Every individual check is public. If a rule group includes a check you do not want, call the individual assertions you prefer:
 
 ```kotlin
 @Test
@@ -57,7 +57,7 @@ fun `follows the conventions we agreed on`() {
 
 ## Writing your own rules
 
-The queries behind the checks are public too, so a project can add rules of its own on top of them. `pulseViewModels()`, `pulseContainers()`, `pulseStateClasses()`, `pulseStateObjects()`, `pulseMessageInterfaces()`, `pulseMessageClasses()` and `pulseMessageObjects()` return the declarations that extend or implement the matching type. `pulseFeatureRoots()` returns the root package of each feature, and `pulseHosts()`, `pulseContents()`, `pulseSections()` and `pulseComponents()` return the files that hold composables of each role. On mobile, `pulseMobileFeatureRoots()` and `pulseScreens()` do the same for the screens. `pulseRepositoryClasses()`, `pulseRepositoryInterfaces()` and `pulseRepositories()` return the repositories, `pulseKoinModuleFiles()` the files that declare Koin modules, and `pulseModule(layout)` names the module a file belongs to.
+The underlying Konsist queries are also public, so you can build custom project rules on top of them—for example, `pulseViewModels()`, `pulseContainers()`, `pulseStateClasses()`, `pulseFeatureRoots()`, `pulseHosts()`, `pulseContents()`, `pulseSections()`, `pulseComponents()`, `pulseScreens()`, `pulseRepositories()`, `pulseUseCases()`, `pulseKoinModuleFiles()`, and `pulseModule(layout)`. See [Rules API](/api/rules#queries) for the full list.
 
 ```kotlin
 @Test
@@ -69,18 +69,15 @@ fun `every ViewModel lives in a feature package`() {
 }
 ```
 
-## What the rules cannot see
+## Limitations
 
-Konsist has no plugin mechanism, unlike ktlint's rule sets or detekt's plugins. The artifact cannot install itself, which is why your project writes the test that calls it.
-
-Konsist also reads source code rather than compiled classes. A ViewModel that reaches `PulseViewModel` through a base class from a library is not recognised, because that base class is not in the sources being scanned.
-
-Konsist does not read Gradle build scripts either, so the module checks find dependencies through imports. A dependency that is declared in a build script but never imported is not seen.
-
-An empty result passes. A module with no PulsePlatform types yet does not fail, so the test can be added before the code it checks.
+- **No Gradle plugin hook.** Konsist runs inside your test suite rather than as a linter plugin, so you invoke the assertions from a test class.
+- **Source-level inspection only.** Konsist reads Kotlin source files rather than compiled bytecode. A ViewModel inheriting from `PulseViewModel` indirectly through an external library's base class will not be matched.
+- **Import-based module dependencies.** Module checks determine dependencies from `import` statements, not Gradle build scripts. Declared but unused Gradle dependencies are not reported.
+- **Empty scopes pass.** If a project has no matching declarations yet, the assertions pass—so you can add the test before writing feature code.
 
 ## Next steps
 
-- [UI structure](/guide/rules/ui) — the rules at the centre of PulsePlatform
-- [Building with AI agents](/guide/ai-agents) — let an agent run the rules on its own work
-- [Rules API](/api/rules) — the signature of every assertion and query
+- [UI structure](/guide/rules/ui) — Core UI and MVI rules
+- [Building with AI agents](/guide/ai-agents) — Running the rules in an AI-assisted workflow
+- [Rules API](/api/rules) — Complete reference of assertions and queries

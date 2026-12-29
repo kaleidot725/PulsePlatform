@@ -1,6 +1,6 @@
 # Marker Interfaces
 
-PulsePlatform uses marker interfaces to enforce type safety at the generic level. None of them has members; they exist solely to constrain type parameters.
+PulsePlatform defines marker interfaces with no members to constrain `PulseViewModel` and `PulseContainer` type parameters and enable architecture rule checks.
 
 ## PulseState
 
@@ -8,7 +8,7 @@ PulsePlatform uses marker interfaces to enforce type safety at the generic level
 interface PulseState
 ```
 
-Marks a class as the UI state managed by a `PulseViewModel`. Implement with a `data class` so `copy()` is available for immutable updates.
+Marks a ViewModel's immutable UI state. Implement with a `data class` or `data object`.
 
 ```kotlin
 data class CounterState(
@@ -25,7 +25,7 @@ data class CounterState(
 interface PulseAction
 ```
 
-Marks a class as a user intent dispatched to a `PulseViewModel`. Implement with a `sealed class` so all possible actions can be enumerated exhaustively.
+Marks user intents dispatched from the UI to a `PulseViewModel`. Implement with a `sealed class` whose cases are `data class` or `data object` (or a single `data class`/`data object`).
 
 ```kotlin
 sealed class CounterAction : PulseAction {
@@ -43,7 +43,7 @@ sealed class CounterAction : PulseAction {
 interface PulseEvent
 ```
 
-Marks a class as a one-time side effect emitted from a `PulseViewModel` to the UI. Implement with a `sealed class`.
+Marks one-time side effects emitted from a `PulseViewModel` to the UI. Implement with a `sealed class` (or a single `data` type).
 
 ```kotlin
 sealed class CounterEvent : PulseEvent {
@@ -60,7 +60,7 @@ sealed class CounterEvent : PulseEvent {
 interface PulseBroadcast
 ```
 
-Desktop only. Marks a class as a broadcast message. `PulseContainer` delivers it to all registered `PulseViewModel` instances. Implement with a `sealed class`.
+*Desktop only.* Marks messages broadcast from a `PulseContainer` to all registered `PulseViewModel` instances. Implement with a `sealed class` (or a single `data` type).
 
 ```kotlin
 sealed class AppBroadcast : PulseBroadcast {
@@ -77,7 +77,7 @@ sealed class AppBroadcast : PulseBroadcast {
 interface PulseUnicast
 ```
 
-Desktop only. Marks a class as a unicast message. A child `PulseViewModel` emits it to its parent `PulseContainer`. Implement with a `sealed class`.
+*Desktop only.* Marks messages sent from a child `PulseViewModel` up to its parent `PulseContainer`. Implement with a `sealed class` (or a single `data` type).
 
 ```kotlin
 sealed class AppUnicast : PulseUnicast {
