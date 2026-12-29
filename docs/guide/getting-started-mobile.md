@@ -1,10 +1,10 @@
 # Mobile quick start
 
-This guide builds a counter screen for Android and iOS with `mvi-mobile`, and checks it with the rules. It assumes a Compose Multiplatform project with Android and iOS targets.
+This guide walks through building a counter screen for Android and iOS using `mvi-mobile` and validating it with PulsePlatform's architecture rules. It assumes a Compose Multiplatform project with Android and iOS targets.
 
 ## 1. Add the artifacts
 
-`mvi-mobile` goes in `commonMain`, and Gradle picks the Android or iOS variant for each target. The rules run on the JVM, so they go in the Android unit tests. `lifecycle-viewmodel-compose` gives `viewModel()` on both platforms.
+Add `mvi-mobile` and `lifecycle-viewmodel-compose` to `commonMain`. Add `architecture` to Android JVM unit tests (`testImplementation`), where Konsist scans your Kotlin sources across all source sets.
 
 ```kotlin
 // build.gradle.kts
@@ -24,20 +24,20 @@ dependencies {
 
 ## 2. Lay out the feature
 
-A mobile feature is one screen and one ViewModel in one package, with `section` and `component` under it. The rules check this layout, so it is worth creating first.
+A mobile feature consists of one Screen and one ViewModel in the feature's root package, with pure composables under `section/` and `component/`:
 
-```
+```text
 counter/
-├── CounterScreen.kt        # binds CounterViewModel with PulseContent
+├── CounterScreen.kt        # Binds CounterViewModel with PulseContent
 ├── CounterViewModel.kt
-├── CounterContracts.kt     # the ViewModel's state, actions and events
+├── CounterContracts.kt     # State, Action, and Event definitions
 └── section/
-    └── CounterSection.kt   # draws the state, takes callbacks
+    └── CounterSection.kt   # Pure composable taking data and callbacks
 ```
 
 ## 3. Define the contracts
 
-The state is one `data class`. Actions and events are sealed classes with `data` cases. All three live in `CounterContracts.kt`, beside the ViewModel.
+Define `State` as a `data class` and `Action`/`Event` as `sealed class` hierarchies with `data` cases in `CounterContracts.kt`:
 
 ```kotlin
 data class CounterState(val count: Int = 0) : PulseState
@@ -54,7 +54,7 @@ sealed class CounterEvent : PulseEvent {
 
 ## 4. Write the ViewModel
 
-`PulseViewModel` takes three type parameters on mobile. `onAction` handles what the user does, `update` produces the next state, and `event` sends a one-time effect such as going back. `onSetup` runs once, the first time the screen observes the ViewModel, and is where a repository's flow would be collected.
+On mobile, `PulseViewModel` takes three type parameters (`State`, `Action`, `Event`). Override `onAction` to update state with `update { }` or emit one-time side effects with `event()`. Use `onSetup()` when you need to start collecting repository flows.
 
 ```kotlin
 class CounterViewModel : PulseViewModel<CounterState, CounterAction, CounterEvent>(
@@ -71,7 +71,7 @@ class CounterViewModel : PulseViewModel<CounterState, CounterAction, CounterEven
 
 ## 5. Write the section and the screen
 
-The section draws the state and takes callbacks only, so it has a preview of its own. Its text comes from string resources, as the rules ask. The screen creates the ViewModel, binds it with `PulseContent`, hands the state to the section, and turns the events that leave the screen into its own callbacks.
+Keep `CounterSection` pure—pass only plain data and callbacks, read display text from string resources, and provide a matching `@Preview`:
 
 ```kotlin
 @Composable
@@ -89,6 +89,8 @@ private fun CounterSection_Preview() {
     CounterSection(count = 3, onIncrement = {}, onBack = {})
 }
 ```
+
+In `CounterScreen`, obtain the ViewModel, bind it with `PulseContent`, pass state and action callbacks to `CounterSection`, and forward navigation events to the screen's own callbacks:
 
 ```kotlin
 @Composable
@@ -113,7 +115,7 @@ fun CounterScreen(onBack: () -> Unit) {
 
 ## 6. Check the rules
 
-One test in the Android unit tests runs the rules over the whole project, `commonMain` and `iosMain` included. Run it with `./gradlew testDebugUnitTest`. A failure names the file and says what to change.
+Add a unit test in your Android unit test source set. `Konsist.scopeFromProduction()` scans `commonMain`, `androidMain`, and `iosMain` together. Run it with `./gradlew testDebugUnitTest`.
 
 ```kotlin
 class PulsePlatformConventionTest {
@@ -128,6 +130,6 @@ class PulsePlatformConventionTest {
 
 ## Next steps
 
-- [Mobile screens](/guide/mobile) — what `mvi-mobile` keeps and how a screen's ViewModel lives
-- [UI structure rules](/guide/rules/ui#mobile) — the mobile layout, rule by rule
-- [Building with AI agents](/guide/ai-agents) — let an agent run the same test
+- [Mobile screens](/guide/mobile) — ViewModel lifetimes and Navigation 3 integration on Android and iOS
+- [UI structure rules](/guide/rules/ui#mobile) — Full list of mobile UI conventions
+- [Building with AI agents](/guide/ai-agents) — Using the test suite in an AI agent workflow

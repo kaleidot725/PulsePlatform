@@ -4,7 +4,7 @@ layout: home
 hero:
   name: PulsePlatform
   text: Build desktop and mobile apps with AI agents
-  tagline: A framework that keeps an AI agent writing the right code, so your idea takes shape as an app. Built on Compose Multiplatform.
+  tagline: Executable architecture rules and a Kotlin MVI library for Compose Multiplatform, designed to keep AI-generated code clean and consistent.
   actions:
     - theme: brand
       text: What is PulsePlatform?
@@ -18,21 +18,21 @@ hero:
 
 features:
   - icon: 💡
-    title: From an idea to an app
-    details: Describe what you want and let an agent build it, as a desktop app, an Android and iOS app, or both. The framework decides where each piece of code goes, so the agent spends its effort on the idea.
+    title: From idea to app
+    details: Build desktop apps, Android and iOS apps, or both in one codebase. Clear module and UI conventions eliminate structural guesswork so you and your agents can focus on product logic.
   - icon: 🤖
-    title: The right code from AI agents
-    details: The agent writes, runs one test, and reads what to move where. The rules turn "follow our architecture" into a check it can pass, so the app keeps its shape as it grows.
+    title: Built for AI agents
+    details: Turn architectural guidelines into unit tests. When an agent violates a rule, the test fails with the exact file and fix instructions—just like a compiler error.
   - icon: ✅
-    title: Rules you can run
-    details: The UI layout, state, repositories, module dependencies, Koin and text are checked by one test in your own suite. A failure names the file and says how to fix it.
+    title: Executable architecture rules
+    details: Validate UI layout, state types, repositories, module dependencies, Koin wiring, and string resources in a single Konsist test suite.
   - icon: 🧩
-    title: One shape for every screen
-    details: Sections and components take data and callbacks, and one place binds each ViewModel. The library has the pieces the rules expect, so the right structure is also the easy one.
+    title: Consistent screen structure
+    details: Separate pure, previewable sections and components from ViewModel binding. The MVI library provides the exact building blocks that the rules enforce.
   - icon: 🪟
-    title: Desktop and mobile, each its own product
-    details: A desktop window shows many panels at once, and a Container carries messages between them. A phone shows one screen with one ViewModel. The two share their domain and data, not their screens.
+    title: Separate desktop and mobile UIs
+    details: Coordinate multi-pane desktop windows with PulseContainer, and keep mobile screens focused on a single ViewModel. Share domain and data modules without forcing identical UIs.
   - icon: 🛠️
-    title: Built on Compose Multiplatform
-    details: Kotlin and Compose throughout, on the JVM for the desktop and on Android and iOS for mobile. MVI with State, Action and Event keeps state one-way on every platform.
+    title: Powered by Compose Multiplatform
+    details: Write Kotlin and Compose across JVM desktop, Android, and iOS with unidirectional State, Action, and Event data flow.
 ---

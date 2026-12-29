@@ -1,28 +1,26 @@
 # モジュールと Koin
 
-これらのルールは、マルチモジュールのアプリの依存を一方向に保ち、組み立てを 1 か所にまとめます。すべてのファイルの import を読むので、デスクトップでもモバイルでも同じです。
+モジュールと Koin のルールは、Clean Architecture に沿ったモジュール間依存、レイヤー内パッケージ構成、Desktop / Mobile のプロダクト分離、および Koin モジュール配置の一元化を検証します。依存関係は各ファイルの `import` 文から解析され、デスクトップ・モバイルの両方で利用できます。
 
-`assertPulseModuleConventions()` はマルチモジュールのアプリを検査します。モジュール名は Now in Android にならい、依存の向きは Clean Architecture に従います。
+## レイヤー構成
 
-## 層
+`assertPulseModuleConventions()` はデフォルトで Now in Android 準拠のモジュール構成（`PulseModuleLayout.NowInAndroid`）を前提とします。いずれのパターンにも一致しないモジュールは検査対象外です。
 
-各モジュールはどれか 1 つの層に属します。ここに挙げた名前以外のモジュールは検査しません。
-
-| モジュール | 層 |
+| モジュール | レイヤー |
 |---|---|
-| `app` | すべてをつなぐアプリ本体 |
-| `feature/<name>` | 1 つの機能の Host・Content・Section・Component・ViewModel。`feature/<name>/api` と `/impl` は 1 つの feature として扱う |
-| `core/domain` | エンティティ、Repository の interface、UseCase（作る場合） |
-| `core/data` | Repository の実装と、それが読む DataSource |
-| `core/designsystem` | テーマと、すべての画面で使う部品 |
-| `core/ui` | domain のエンティティを描く、feature 間で共有する Composable |
-| その他の `core/<name>` | `core/common` や `core/testing` などの補助 |
+| `app` | アプリケーションのエントリポイントと DI 構成 |
+| `feature/<name>` | 各機能の UI と ViewModel（`feature/<name>/api` と `/impl` は同一 feature として扱う） |
+| `core/domain` | ドメインエンティティ（`model`）、Repository インターフェース（`repository`）、任意の UseCase（`usecase`） |
+| `core/data` | Repository 実装（`repository`）、データソース（`local`）、保存用モデル（`model`） |
+| `core/designsystem` | テーマおよびドメイン非依存の UI 部品（`button`、`card`、`theme` など種類別パッケージ） |
+| `core/ui` | 複数 feature で共有する、ドメインエンティティを描画する Composable |
+| その他の `core/<name>` | サポートモジュール（`core/common`、`core/testing` など） |
 
-## 依存の向き
+## 依存方向
 
-domain が中心で、どこにも依存しません。Now in Android では domain モジュールが data モジュールに依存しますが、ここでは domain が Repository の interface を持ち、`core/data` がそれを実装します。feature は domain を通してだけデータに触れ、実装は app が渡します。
+`core/domain` が中心にあり、サポートモジュール以外のどのレイヤーにも依存しません。Now in Android では `domain` が `data` に依存しますが、PulsePlatform では Repository インターフェースを `core/domain` に置き、`core/data` がそれを実装します。feature は `core/domain` 経由でのみデータにアクセスし、`app` が実装を注入します。
 
-designsystem もどこにも依存しません。部品は文字列・数値・コールバックを受け取るので、何を表示する画面でも使えます。エンティティを受け取る Composable は `core/ui` に置きます。`core/ui` は domain と designsystem の両方を使えます。
+`core/designsystem` もサポートモジュール以外に依存せず、値とコールバックのみを受け取ります。ドメインエンティティを受け取る共有 UI は `core/ui` に配置します。
 
 ```mermaid
 flowchart TB
@@ -36,47 +34,39 @@ flowchart TB
     ui --> designsystem
 ```
 
-## ルール
+## チェック項目
 
-依存は各ファイルの import から読み取るので、検査するのは実際に使われているコードです。
-
-| 検査 | ルール |
+| チェック | ルール |
 |---|---|
-| app に依存しない | どのモジュールも app から import しない |
-| feature は独立している | feature はほかの feature から import しない |
-| core は feature に依存しない | core のモジュールは feature から import しない |
-| domain は何にも依存しない | domain は補助モジュールからだけ import する |
-| data は domain を実装する | data は domain と補助モジュールからだけ import する |
-| designsystem は独立している | designsystem は補助モジュールからだけ import する |
-| 共有 UI は描くだけ | 共有 UI は domain、designsystem、自身、補助モジュールからだけ import する |
-| feature は domain 経由でデータに触れる | feature は data から何も import しない |
-| domain はフレームワークに依存しない | domain は Compose、AndroidX Lifecycle、PulsePlatform から import しない |
-| designsystem は種類ごとに分ける | designsystem のファイルは、種類の名前のパッケージにある |
+| app への依存禁止 | どのモジュールも `app` から import しない |
+| feature 間の独立性 | feature は他の feature から import しない |
+| core から feature への依存禁止 | core モジュールは feature から import しない |
+| domain の独立性 | `core/domain` はサポートモジュール以外から import しない |
+| data の依存制限 | `core/data` は `core/domain` とサポートモジュールのみから import する |
+| designsystem の独立性 | `core/designsystem` はサポートモジュール以外から import しない |
+| shared UI の依存制限 | `core/ui` は `core/domain`、`core/designsystem`、自身、サポートモジュールのみから import する |
+| feature から data への直接依存禁止 | feature は `core/data` から import しない |
+| domain のフレームワーク非依存 | `core/domain` は Compose、AndroidX Lifecycle、PulsePlatform を import しない |
+| designsystem の種類別パッケージ分割 | `core/designsystem` のファイルは種類ごとのパッケージに配置する（ルート直下や汎用名パッケージは禁止） |
 
-## パッケージ
+## パッケージ構成
 
-domain と data の中では、パッケージで宣言の種類を表します。ファイルは次のどれかのパッケージに置きます。パッケージ名のどの部分が当たってもよく、`com.example.core.domain.model` も `com.example.core.domain.model.area` も `model` として扱います。
+`core/domain`、`core/data`、`core/designsystem` では、パッケージ名でファイルの役割を明示します。
 
-`local` の DataSource は永続化だけを担い、渡されたものを読む・書く・消すだけです。カウントを 1 増やす、値がないときをどう扱うかといった、値の変え方は Repository が決めます。
-
-designsystem は、種類ごとに分けます。中身はすべて部品なので、`component` というパッケージ名では何が入っているのか分かりません。種類ごとのパッケージにすれば、ボタンがどこにあるかがすぐ分かります。ルートはモジュールのディレクトリと同じ名前のパッケージ（`core/designsystem` なら `designsystem`）で、その直下にはファイルを置きません。
-
-各層のパッケージを表に、典型的な構成をその下に示します。
-
-| 層 | パッケージ |
+| レイヤー | 許可されるパッケージ |
 |---|---|
-| domain | エンティティは `model`、Repository の interface は `repository`、UseCase は `usecase` |
-| data | Repository の実装は `repository`、DataSource は `local`、DataSource が保存する形は `model` |
-| designsystem | `button`・`card`・`theme` のように種類ごとに 1 つ。`component`・`components`・`widget`・`widgets`・`composable`・`composables`・`common` のような何でも入る名前は使わない |
+| `core/domain` | `model`（エンティティ）、`repository`（インターフェース）、`usecase`（任意の UseCase） |
+| `core/data` | `repository`（実装）、`local`（永続化データソース）、`model`（保存用モデル） |
+| `core/designsystem` | モジュールルートパッケージ配下の種類別パッケージ（`button`、`card`、`theme` など）。`component` / `components` / `widget` / `widgets` / `composable` / `composables` / `common` は禁止 |
 
-```
+```text
 core/domain/…/domain/
 ├── model/          # PulseArea
 ├── repository/     # PulseCountRepository
 └── usecase/        # ReceivePulseUseCase
 core/data/…/data/
 ├── local/          # PulseCountLocalDataSource
-├── model/          # DataSource が保存する形（エンティティと異なる場合）
+├── model/          # 永続化用のモデル
 └── repository/     # DataStorePulseCountRepository
 core/designsystem/…/designsystem/
 ├── button/         # PulseButton, PulseTextButton
@@ -86,32 +76,34 @@ core/designsystem/…/designsystem/
 
 ## デスクトップとモバイル
 
-デスクトップとモバイルの両方に出すアプリは、1 つのプロダクトを 2 回描いたものではなく、2 つのプロダクトです。デスクトップのウィンドウとスマートフォンの画面は使われ方が違い、スマートフォン版に合わせたデスクトップ版は使いにくくなります。そのため、2 つの機能や画面がそろっている必要はありません。プロダクトごとに app と feature を自分のディレクトリの下に持ち、ルートの `core` モジュールを両方で共有します。`mvi-mobile` が両方に向けた 1 つのアーティファクトなので、Android と iOS は 1 つのプロダクトです。デスクトップのウィンドウの枠のように片方のプロダクトだけが使う core モジュールは、そのプロダクトの下に `desktop/core/<name>` として置けます。この構成を表すのが `PulseModuleLayout.DesktopAndMobile` です。
+デスクトップアプリとモバイル（Android・iOS）アプリを 1 つのリポジトリで開発する場合、それぞれを `desktop/` と `mobile/` の 2 プロダクトに分離し、ルートの `core/` を共有します。Android と iOS は同じ `mvi-mobile` を利用するため 1 つの `mobile/` プロダクトとして扱います。片方のプロダクト専用の core モジュールは `desktop/core/<name>` や `mobile/core/<name>` に配置できます。
 
-```
+この構成には `PulseModuleLayout.DesktopAndMobile` を使用します。
+
+```text
 desktop/
-├── app/                 # ウィンドウ、ナビゲーション、デスクトップの Koin モジュール
-├── core/designsystem/   # 任意：デスクトップだけが使う部品
-└── feature/<name>/      # Host・Content・Container：デスクトップの画面構成
+├── app/                 # デスクトップウィンドウ、Navigation、Koin モジュール
+├── core/designsystem/   # 任意: デスクトップ専用デザインシステム
+└── feature/<name>/      # Host・Content・Container 構成（mvi-desktop）
 mobile/
-├── app/                 # Android と iOS の入口、モバイルの Koin モジュール
-└── feature/<name>/      # Screen 1 つと ViewModel 1 つ：モバイルの画面構成
+├── app/                 # Android・iOS エントリポイント、Koin モジュール
+└── feature/<name>/      # 1 Screen + 1 ViewModel 構成（mvi-mobile）
 core/
-├── domain/              # 両方のプロダクトで共有
+├── domain/              # 両プロダクト共通
 ├── data/
 ├── designsystem/
 └── ui/
 ```
 
-### 2 つのプロダクトの検査
+### 2 プロダクト構成時の追加チェック
 
-このレイアウトを渡すと、モジュールの検査に次の 3 つが加わります。モジュール名の先頭にはプロダクト名が付くので、`desktop/feature/music` と `mobile/feature/music` は別のモジュールです。`assertPulseProductConventions()` は、各プロダクトの feature を、そのプロダクトが使うアーティファクトの画面構成で検査します。デスクトップの feature は `assertPulseMviConventions()`、モバイルの feature は `assertPulseMobileConventions()` です。どちらに当たるかは feature の置き場所から読み取るので、テストの側でディレクトリを選ぶ必要はありません。2 つのプロダクトに同じ feature があるかは検査しません。
+レイアウトに `desktop` または `mobile` が設定されている場合、`assertPulseModuleConventions()` に次の 3 つのチェックが追加されます。さらに `assertPulseProductConventions()` を使うと、`desktop/` 配下の feature には `assertPulseMviConventions()`、`mobile/` 配下の feature には `assertPulseMobileConventions()` が自動適用されます。
 
-| 検査 | ルール |
+| チェック | ルール |
 |---|---|
-| app と feature はプロダクトに属する | app と feature はすべて `desktop/` か `mobile/` の下にある。`feature/<name>` に置くと失敗する |
-| プロダクトは互いに独立している | デスクトップはモバイルから、モバイルはデスクトップから何も import しない |
-| 共有モジュールはどちらにも属さない | どちらのプロダクトにも属さないモジュールは、どちらからも import しない |
+| app / feature のプロダクト所属 | すべての `app` と `feature` は `desktop/` または `mobile/` 配下に置く（ルート直下の `feature/<name>` はエラー） |
+| プロダクト間の独立性 | `desktop/` と `mobile/` は互いに import しない |
+| 共有モジュールの独立性 | どちらのプロダクトにも属さない共有モジュールは `desktop/` / `mobile/` から import しない |
 
 ```kotlin
 @Test
@@ -123,9 +115,9 @@ fun `follows the PulsePlatform conventions of each product`() {
 }
 ```
 
-## 別のモジュール名
+## カスタムモジュール名
 
-モジュール名は `PulseModuleLayout` で決まります。層ごとにパスのパターンを並べ、モジュールのディレクトリの末尾と照合します。`*` は 1 階層を表します。層は順に判定するので、`support` の広いパターンは、ほかの層が取らなかったモジュールだけを拾います。モジュールの検査と Koin の検査は、すべてレイアウトを受け取ります。
+プロジェクト独自のディレクトリ構成を使う場合は、カスタムの `PulseModuleLayout` を渡します。各パターンは `src/` より上のモジュールディレクトリ末尾にマッチし、`*` は 1 階層のディレクトリに一致します。レイヤーは宣言順に評価されます。
 
 ```kotlin
 val layout =
@@ -144,12 +136,12 @@ Konsist.scopeFromProduction().assertPulseModuleConventions(layout)
 
 ## Koin
 
-`assertPulseKoinConventions()` は Koin を使うアプリのためのもので、Koin を使っていないプロジェクトは通ります。制限するのは Koin モジュールの定義だけで、`koinInject`、`getKoin`、`parametersOf` による取得はどこでも構いません。モジュールの検査と同じ `PulseModuleLayout` を使います。
+`assertPulseKoinConventions(layout)` は、DI モジュール定義を `app` レイヤーに集約します。Koin を使っていないプロジェクトではそのままパスします。
 
-| 検査 | ルール | 理由 |
+| チェック | ルール | 理由 |
 |---|---|---|
-| Koin モジュールは app に置く | Koin モジュールを定義するファイル（`org.koin.dsl.module` か Koin Annotations の `@Module` を使うもの）は app モジュールにある | app はほかのすべてを知る唯一のモジュールなので、依存の全体を 1 か所で読める。feature や core が自分で Koin モジュールを持つと、その判断の一部を app から奪う |
+| Koin モジュールは app に集約 | `org.koin.dsl.module` または `org.koin.core.annotation.Module` を import するファイルは `app` レイヤーのみに配置する | 依存グラフ全体を 1 箇所で把握できるようにするため（`koinInject` や `getKoin` による解決はどこでも許可） |
 
 ## 次のステップ
 
-- [文言](/ja/guide/rules/text) — ユーザーが読む文言をどこから持ってくるか
+- [文言](/ja/guide/rules/text) — 文字列リソースと多言語対応のルール

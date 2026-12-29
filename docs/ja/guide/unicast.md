@@ -1,12 +1,12 @@
 # Unicast
 
-デスクトップだけのものです。Unicast は、`PulseViewModel` から親の `PulseContainer` へ型付きメッセージを送る仕組みです。
+*デスクトップ専用。* Unicast は、子の `PulseViewModel` から親の `PulseContainer` へ型付きメッセージを送信する仕組みです。
 
-使う場面は、操作の処理と後続の調整が分かれているときです。直近のユーザー操作は子の ViewModel が担当します。その結果を兄弟の ViewModel に Broadcast するといった調整は、親の Container が行います。
+子 ViewModel がローカルなユーザー操作を処理したあと、その結果を兄弟 ViewModel に展開したり画面をリフレッシュしたりするなど、親 Container 側で後続の連携を行いたいときに使います。
 
-## Unicast を定義する
+## Unicast の定義
 
-`PulseUnicast` は sealed class で実装し、各ケースを data class か data object にします。Unicast の型は、Container とそこに登録されるすべての ViewModel で共有されます。このジェネリクスの組み合わせにより、Container が理解できない Unicast 型を ViewModel が発行することはできません。
+`PulseUnicast` を実装した `sealed class`（ケースは `data class` または `data object`）を定義します。Container と登録される ViewModel は同じ `Broadcast` / `Unicast` 型パラメータを共有するため、型の不一致はコンパイル時に検出されます。
 
 ```kotlin
 sealed class CounterUnicast : PulseUnicast {
@@ -30,9 +30,9 @@ class CounterContainer(
 ) : PulseContainer<CounterBroadcast, CounterUnicast>(viewModels = viewModels)
 ```
 
-## Unicast を送る
+## Unicast の送信
 
-ViewModel の中から `unicast()` を呼びます。`PulseContainer` は登録済みの各 ViewModel の `unicast` Flow を内部で収集します。
+ViewModel 内から `unicast()` を呼び出します。`PulseContainer` は初期化時に登録済み ViewModel の `unicast` Flow を自動で購読します。
 
 ```kotlin
 override fun onAction(uiAction: CounterAction) {
@@ -53,9 +53,9 @@ override fun onAction(uiAction: CounterAction) {
 }
 ```
 
-## Unicast を受け取る
+## Unicast の受信
 
-Container で `onReceived()` をオーバーライドします。次の例では、Container が ViewModel から受け取った Unicast を、ViewModel 群への Broadcast として送り直しています。
+Container で `onReceived()` をオーバーライドします。次の例では、受け取った Unicast を `broadcast()` で全 ViewModel に配信しています。
 
 ```kotlin
 override fun onReceived(unicast: CounterUnicast) {
@@ -66,18 +66,18 @@ override fun onReceived(unicast: CounterUnicast) {
 }
 ```
 
-## Unicast・Broadcast・Event の違い
+## Unicast・Broadcast・Event の比較
 
 | | Unicast | Broadcast | Event |
 |---|---|---|---|
-| 方向 | ViewModel -> Container | Container -> すべての ViewModel | ViewModel -> UI |
-| 多重度 | 多対 1 | 1 対多 | 1 対 1 |
-| 目的 | 子の操作後に親が行う調整 | ViewModel 横断の通知 | 一度きりの UI 副作用 |
-| 型パラメータ | `PulseUnicast` | `PulseBroadcast` | `PulseEvent` |
+| 方向 | ViewModel → Container | Container → 全 ViewModel | ViewModel → UI |
+| 配信形態 | 多対 1 | 1 対多 | 1 対 1 |
+| 用途 | 子操作後の親による連携処理 | 複数 ViewModel への通知 | 単発の UI 副作用 |
+| マーカーインターフェース | `PulseUnicast` | `PulseBroadcast` | `PulseEvent` |
 
-## 例: カウンターの更新を共有する
+## 例: カウンター更新の共有
 
-2 つのカウンター ViewModel はそれぞれ別のリポジトリを持ちますが、親の Container を通じて更新を共有できます。
+別々のローカル Repository を持つ 2 つのカウンター ViewModel が、親 Container を介して値を同期する例です。
 
 ```kotlin
 sealed class CounterBroadcast : PulseBroadcast {
@@ -133,13 +133,13 @@ class CounterViewModel(
 }
 ```
 
-### データの流れ
+### データフロー
 
 ```mermaid
 flowchart TB
-    A["Counter A の操作"]
+    A["Counter A の Action"]
     A --> B["CounterViewModel.unicast(CounterUpdated(count))"]
     B --> C["CounterContainer.onReceived(CounterUpdated(count))"]
     C --> D["CounterContainer.broadcast(CounterBroadcast.CounterUpdated(count))"]
-    D --> E["Counter A と Counter B が同じ count を受け取る"]
+    D --> E["Counter A と Counter B が同じ count を受信"]
 ```

@@ -13,16 +13,16 @@ fun <Broadcast : PulseBroadcast, Unicast : PulseUnicast> PulseHost(
 )
 ```
 
-Desktop only. Scopes a `PulseContainer` to this subtree. It emits no UI of its own and does two things: it publishes the Container key, so the `PulseContent` composables inside respond to `container.refresh()`, and it provides `onRefresh` and `onBroadcast` to the content block.
+*Desktop only.* Scopes a `PulseContainer` to a Compose subtree. It emits no UI of its own; it provides the container's refresh key via `CompositionLocalProvider` so nested `PulseContent` blocks recreate on `refresh()`, and supplies `onRefresh` and `onBroadcast` callbacks to `content`.
 
-An app can contain several of them. In the demo, each destination that owns a Container hosts its own.
+Multiple `PulseHost` composables can coexist in the same app (for example, one per navigation destination).
 
 ### Parameters
 
 | Parameter | Type | Description |
 |---|---|---|
-| `container` | `PulseContainer<Broadcast, Unicast>` | The container to observe |
-| `content` | `@Composable (onRefresh, onBroadcast) -> Unit` | Content block receiving the two callbacks |
+| `container` | `PulseContainer<Broadcast, Unicast>` | Container to observe |
+| `content` | `@Composable (onRefresh: () -> Unit, onBroadcast: (Broadcast) -> Unit) -> Unit` | Composable body receiving refresh and broadcast callbacks |
 
 ### Example
 
@@ -45,6 +45,7 @@ PulseHost(container = appContainer) { onRefresh, onBroadcast ->
 ## PulseContent
 
 ```kotlin
+// mvi-desktop
 @Composable
 fun <
     State : PulseState,
@@ -52,34 +53,41 @@ fun <
     Event : PulseEvent,
     Broadcast : PulseBroadcast,
     Unicast : PulseUnicast,
->
-PulseContent(
+> PulseContent(
     viewModel: PulseViewModel<State, Action, Event, Broadcast, Unicast>,
     onEvent: (Event) -> Unit = {},
     content: @Composable (State, (Action) -> Unit) -> Unit = { _, _ -> },
 )
 ```
 
-Observes a `PulseViewModel` and provides state and an action dispatcher to the content block. In `mvi-mobile` it takes the three-parameter `PulseViewModel<State, Action, Event>`, and it never re-creates its content on a refresh, since there is no `PulseHost`. It runs `onSetup()` the first time it observes an instance, but never cancels one.
+```kotlin
+// mvi-mobile
+@Composable
+fun <State : PulseState, Action : PulseAction, Event : PulseEvent> PulseContent(
+    viewModel: PulseViewModel<State, Action, Event>,
+    onEvent: (Event) -> Unit = {},
+    content: @Composable (State, (Action) -> Unit) -> Unit = { _, _ -> },
+)
+```
 
-Observe each instance from one `PulseContent` at a time. `event` is a single-consumer channel.
+Binds a `PulseViewModel` to Compose, collecting `state`, forwarding `event` emissions to `onEvent`, and passing `(state, onAction)` to `content`.
+
+Observe each ViewModel instance from only one `PulseContent` at a time because `event` is a single-consumer channel.
 
 ### Parameters
 
 | Parameter | Type | Description |
 |---|---|---|
-| `viewModel` | `PulseViewModel<State, Action, Event, Broadcast, Unicast>` | The ViewModel to observe |
-| `onEvent` | `(Event) -> Unit` | Called for each one-time side effect emitted by the ViewModel |
-| `content` | `@Composable (State, (Action) -> Unit) -> Unit` | Renders the current state; receives a dispatcher to send actions |
+| `viewModel` | `PulseViewModel<...>` | ViewModel instance to observe |
+| `onEvent` | `(Event) -> Unit` | Callback invoked for each emitted `Event` (always uses the latest lambda via `rememberUpdatedState`) |
+| `content` | `@Composable (State, (Action) -> Unit) -> Unit` | UI lambda receiving the current state and action dispatcher |
 
 ### Lifecycle behavior
 
-- `PulseContent` never cancels the ViewModel; teardown belongs to whoever owns it
-- `LaunchedEffect(viewModel)` collects `event`. It always delivers through the latest `onEvent` passed in
-- `onSetup()` runs once, the first time a `PulseContent` observes the ViewModel
-- The scope is cancelled when the owning `ViewModelStoreOwner` is cleared
-- Leaving and re-entering composition — a navigation destination covering the route, for example — never repeats `onSetup()`
-- Inside `PulseHost`, the composable is wrapped in `key(containerKey)`. It re-creates on `refresh()`
+- Invokes `viewModel.setupOnce()` inside `LaunchedEffect(viewModel)`, running `onSetup()` once on first observation.
+- Never cancels or closes the ViewModel; teardown is handled by the `ViewModelStoreOwner` (or manually via `cancel()`/`close()`).
+- Leaving and re-entering composition does not re-run `onSetup()`.
+- On desktop (`mvi-desktop`), wraps `content` in `key(containerKey)` so `PulseContainer.refresh()` recreates the Compose subtree while preserving ViewModel state.
 
 ### Example
 

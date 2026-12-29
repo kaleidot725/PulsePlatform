@@ -1,6 +1,6 @@
 # マーカーインターフェース
 
-PulsePlatform は、ジェネリクスのレベルで型安全性を保証するためにマーカーインターフェースを使います。どのインターフェースもメンバーを持たず、型パラメータを制約するためだけに存在します。
+PulsePlatform では、`PulseViewModel` や `PulseContainer` の型パラメータを制約し、アーキテクチャルールによる検査を可能にするため、メンバーを持たないマーカーインターフェースを定義しています。
 
 ## PulseState
 
@@ -8,7 +8,7 @@ PulsePlatform は、ジェネリクスのレベルで型安全性を保証する
 interface PulseState
 ```
 
-クラスを `PulseViewModel` が管理する UI 状態として印付けます。不変な更新に `copy()` を使えるよう、`data class` で実装してください。
+ViewModel が管理する不変な UI 状態を表します。`data class` または `data object` で実装してください。
 
 ```kotlin
 data class CounterState(
@@ -25,7 +25,7 @@ data class CounterState(
 interface PulseAction
 ```
 
-クラスを `PulseViewModel` に発行されるユーザーの意図として印付けます。取りうる Action をすべて列挙できるよう、`sealed class` で実装してください。
+UI から `PulseViewModel` へ送出されるユーザー操作を表します。`data class` / `data object` をケースに持つ `sealed class`（または単一の `data` 型）で実装してください。
 
 ```kotlin
 sealed class CounterAction : PulseAction {
@@ -43,7 +43,7 @@ sealed class CounterAction : PulseAction {
 interface PulseEvent
 ```
 
-クラスを `PulseViewModel` から UI へ発行される一度きりの副作用として印付けます。`sealed class` で実装してください。
+`PulseViewModel` から UI へ発行される単発の副作用を表します。`sealed class`（または単一の `data` 型）で実装してください。
 
 ```kotlin
 sealed class CounterEvent : PulseEvent {
@@ -60,7 +60,7 @@ sealed class CounterEvent : PulseEvent {
 interface PulseBroadcast
 ```
 
-デスクトップだけのものです。クラスを Broadcast メッセージとして印付けます。`PulseContainer` から、登録済みのすべての `PulseViewModel` インスタンスへ届けられます。`sealed class` で実装してください。
+*デスクトップ専用。* `PulseContainer` から登録済みの全 `PulseViewModel` へ配信されるメッセージを表します。`sealed class`（または単一の `data` 型）で実装してください。
 
 ```kotlin
 sealed class AppBroadcast : PulseBroadcast {
@@ -77,7 +77,7 @@ sealed class AppBroadcast : PulseBroadcast {
 interface PulseUnicast
 ```
 
-デスクトップだけのものです。クラスを Unicast メッセージとして印付けます。子の `PulseViewModel` から親の `PulseContainer` へ発行されます。`sealed class` で実装してください。
+*デスクトップ専用。* 子の `PulseViewModel` から親の `PulseContainer` へ送るメッセージを表します。`sealed class`（または単一の `data` 型）で実装してください。
 
 ```kotlin
 sealed class AppUnicast : PulseUnicast {

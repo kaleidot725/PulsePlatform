@@ -1,6 +1,6 @@
 # MVI
 
-ライブラリは MVI（Model-View-Intent）パターンに従い、次のデータフローはデスクトップでもモバイルでも同じです。デスクトップのウィンドウでは、Container を通して ViewModel どうしが協調する **Broadcast**、**Unicast**、**View Refresh** の 3 つが加わります。モバイルには Container がないので、Broadcast のフローから View Refresh のフローまでの節はデスクトップだけのものです。
+PulsePlatform はデスクトップ・モバイル共通で単方向データフローの MVI（Model-View-Intent）を採用しています。デスクトップではさらに `PulseContainer` による複数 ViewModel 連携（**Broadcast**・**Unicast**・**View Refresh**）を提供します。
 
 ## データフロー
 
@@ -17,16 +17,16 @@ flowchart TB
     end
     subgraph OUT["Compose UI"]
         R["PulseContent が再描画"]
-        E["副作用を処理"]
+        E["単発イベントを処理"]
     end
     A -- "onAction(action)" --> OA
     OA --> U --> S --> R
     OA --> EV -- "onEvent" --> E
 ```
 
-## Broadcast のフロー
+## Broadcast フロー
 
-複数の ViewModel が同じ出来事に反応する必要があるときは `PulseContainer.broadcast()` を使います。
+*デスクトップ専用。* `PulseContainer.broadcast()` で、登録されたすべての ViewModel に型付きメッセージを一斉配信します。
 
 ```mermaid
 flowchart LR
@@ -35,9 +35,9 @@ flowchart LR
     C --> B["ViewModelB.onReceive(Sync)"] --> BU["update { }"] --> BR["UI が再描画"]
 ```
 
-## Unicast のフロー
+## Unicast フロー
 
-子の ViewModel が親の Container に知らせる必要があるときは `PulseViewModel.unicast()` を使います。
+*デスクトップ専用。* `PulseViewModel.unicast()` で、子 ViewModel から親の `PulseContainer` へ型付きメッセージを送信します。
 
 ```mermaid
 flowchart LR
@@ -46,42 +46,39 @@ flowchart LR
     C --> R["refresh()"]
 ```
 
-## View Refresh のフロー
+## View Refresh フロー
 
-`Container.refresh()` は Compose のビューツリーを強制的に再構築します。ViewModel の状態は**保持**され、Composable だけが作り直されます。
+*デスクトップ専用。* `PulseContainer.refresh()` は `PulseHost` 配下の Compose ツリーを強制的に再構築します。ViewModel の状態は保持され、Compose 側の状態（`remember` など）だけがリセットされます。
 
 ```mermaid
 flowchart TB
-    R["Container.refresh()"] --> H["PulseHost が新しいキーを検知"]
-    H --> P["PulseContent のサブツリーが key() 経由で再生成"]
-    P --> V["ViewModel は無傷<br/>onSetup() は繰り返されない"]
+    R["Container.refresh()"] --> H["PulseHost が新しい key を配信"]
+    H --> P["PulseContent 配下を key() で再生成"]
+    P --> V["ViewModel は維持<br/>onSetup() は再実行されない"]
 ```
 
 ## 各コンポーネントの責務
 
 | コンポーネント | 責務 |
 |---|---|
-| `PulseState` | UI データの不変スナップショット |
-| `PulseAction` | ユーザーの意図 — ユーザーが何をしたいか |
-| `PulseEvent` | 一度きりの副作用 — ナビゲーション、ダイアログ、スナックバー |
-| `PulseBroadcast` | Container から ViewModel 群への横断的な通知（デスクトップ） |
-| `PulseUnicast` | ViewModel から親への通知（デスクトップ） |
-| `PulseViewModel` | 状態を所有し、Action と Broadcast を処理し、Unicast を発行できる |
-| `PulseContainer` | ViewModel 群を調整し、Broadcast・Unicast 処理・Refresh を提供する（デスクトップ） |
-| `PulseHost` | Container のキーを伝播する Compose ラッパー（デスクトップ） |
-| `PulseContent` | ViewModel を観測する Compose ラッパー |
+| `PulseState` | UI 状態の不変スナップショット |
+| `PulseAction` | UI から発行されるユーザー操作（Intent） |
+| `PulseEvent` | 画面遷移・ダイアログ・Snackbar などの単発副作用 |
+| `PulseBroadcast` | Container から全 ViewModel へ送るメッセージ（デスクトップ） |
+| `PulseUnicast` | ViewModel から親 Container へ送るメッセージ（デスクトップ） |
+| `PulseViewModel` | 状態管理、Action / Broadcast 処理、Event / Unicast 発行 |
+| `PulseContainer` | 複数 ViewModel の Broadcast・Unicast・Refresh を統括（デスクトップ） |
+| `PulseHost` | Container をサブツリーにスコープし、Refresh キーを伝播（デスクトップ） |
+| `PulseContent` | ViewModel を Compose に接続し、State 購読と Event 収集を行う |
 
 ## ライフサイクル
 
 ::: tip
-`onSetup()` は、`PulseContent` が ViewModel を最初に観測したときに一度だけ実行されます。ViewModel は `ViewModelStoreOwner` が生きている間ずっと有効です。コンポジションの再起動でも `refresh()` でも、セットアップは繰り返されません。
+`onSetup()` は `PulseContent` が初めて ViewModel を監視したときに 1 度だけ実行されます。再コンポジションや `refresh()` では再実行されません。
 
-どのオーナーかによって、ViewModel の寿命が決まります。
-
-- ホストのオーナー配下で生成すれば、画面全体の間生き続けます
-- Navigation 3 の destination の中で生成すれば、そのバックスタックエントリにスコープされます。別の destination で覆われても保持され、ルートが pop されるとキャンセルされます
-
-デモはすべての destination を後者の方法で構築しています。詳しくは [Navigation 3](/ja/guide/navigation3) を参照してください。
+ViewModel の生存期間は `ViewModelStoreOwner` によって決まります。
+- ウィンドウや Activity 直下ではホストと同じ期間生存します。
+- Navigation 3 のルート内ではそのバックスタックエントリが生存している間だけ維持され、ポップ時に破棄されます（詳しくは [Navigation 3](/ja/guide/navigation3)）。
 :::
 
 ```mermaid
@@ -90,9 +87,9 @@ flowchart TB
         direction TB
         A["rememberPulseViewModel が ViewModel を生成"]
         A --> B["オーナーの ViewModelStore に保持"]
-        B --> C["PulseContent が観測"]
-        C --> D["onSetup() が一度だけ実行"]
-        D --> E["coroutineScope が有効"]
+        B --> C["PulseContent が監視を開始"]
+        C --> D["onSetup() が 1 度だけ実行"]
+        D --> E["coroutineScope が稼働"]
     end
 ```
 
@@ -100,8 +97,8 @@ flowchart TB
 flowchart TB
     subgraph clear["破棄"]
         direction TB
-        F["ViewModelStoreOwner が破棄される"]
+        F["ViewModelStoreOwner がクリア"]
         F --> G["ViewModel.onCleared()"]
-        G --> H["coroutineScope がキャンセル"]
+        G --> H["coroutineScope をキャンセル"]
     end
 ```

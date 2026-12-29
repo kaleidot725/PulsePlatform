@@ -1,44 +1,54 @@
 # What is PulsePlatform?
 
-PulsePlatform is a framework for building desktop and mobile apps with AI agents. Its aim is to have an agent write the right code, so that an idea takes shape as an app and keeps its shape as the app grows. It has two parts: rules, which are tests your project runs, and a library, which holds the pieces those rules expect. It is built on Compose Multiplatform, with desktop apps on the JVM and Android and iOS apps sharing their Kotlin.
+PulsePlatform is an architecture rule set and Kotlin MVI library for building desktop (JVM) and mobile (Android and iOS) apps with Compose Multiplatform. It is designed to help both developers and AI agents write consistent, maintainable UI code as a project grows.
+
+It consists of two parts:
+
+1. **Architecture rules (`architecture`)** — [Konsist](https://docs.konsist.lemonappdev.com/) assertions that run in your unit test suite and fail with actionable error messages when code drifts from the conventions.
+2. **MVI & Navigation libraries (`mvi-*`, `navigation-*`)** — Lightweight building blocks (`PulseViewModel`, `PulseContainer`, `PulseContent`, `PulseHost`, and Navigation 3 helpers) tailored to those conventions.
 
 ## From an idea to an app
 
-You describe what the app should do. The agent writes it with the library's pieces, runs the one test that holds the rules, and fixes what the failures name, until the test passes. You review an app whose code already has the agreed shape, and the next idea is built on the same shape, whoever writes it. [Building with AI agents](/guide/ai-agents) sets this loop up.
+Describe the feature you want, let an AI agent implement it using the library, and run your architecture test. If a file is placed in the wrong package, a state class is mutable, or a string is hardcoded, the test fails and tells the agent what to fix. By the time you review the pull request, the code already matches your project's architecture.
+
+See [Building with AI agents](/guide/ai-agents) for a step-by-step setup.
 
 ## Why rules first
 
-An AI agent writes a screen that compiles and works on the first try. What it does not keep by itself is the shape of the code around it. One screen binds its ViewModel in a section, another keeps a `var` beside its state, a third puts a label in the domain. Each choice works on its own, and the codebase drifts.
+AI agents can quickly produce UI code that compiles and runs, but they tend to drift on architecture over time—binding a ViewModel directly inside a reusable component, storing mutable `var` fields outside UI state, or hardcoding display strings in the domain layer.
 
-A rule written in a prompt or a style guide is easy to skip. A rule that is a failing test is not. PulsePlatform's rules are [Konsist](https://docs.konsist.lemonappdev.com/) assertions you call from one test in your own suite. When the code drifts, the test fails, names the file, and says what to move where. An agent reads that message and fixes the code the same way it fixes a compile error.
+Guidelines written only in prompts or style docs are easily overlooked. Turning those guidelines into unit tests makes them enforceable: every violation fails the build, names the offending file, and explains how to fix it.
 
-The library is the other half. The rules ask that one place binds each ViewModel, that sections and components take only data and callbacks, and that state is one immutable value. The library makes that the easy way to write a screen, so following the rules does not mean writing more code.
+The library complements the rules by making the compliant structure the path of least resistance: one binding point per ViewModel (`PulseContent`), immutable state updates, and pure, previewable composables.
 
 ## What the rules cover
 
 | Area | What is checked |
 |---|---|
-| [UI structure](/guide/rules/ui) | how a feature is split into the place that binds the ViewModel, sections and components; states and messages; previews |
-| [Domain and data](/guide/rules/domain) | how a repository hands out data, and when a use case is worth writing |
-| [Modules and Koin](/guide/rules/modules) | which module may depend on which, the packages inside them, and where Koin modules are declared |
-| [Text](/guide/rules/text) | that every string a user reads comes from string resources, so the app can be translated |
+| [UI structure](/guide/rules/ui) | Feature package layout, ViewModel binding, state/message types, and `@Preview` naming |
+| [Domain and data](/guide/rules/domain) | Repository return types (`Flow`, `StateFlow`, `Result<V, E>`) and use case conventions |
+| [Modules and Koin](/guide/rules/modules) | Clean Architecture module dependency directions, package structure, desktop/mobile separation, and Koin module placement |
+| [Text](/guide/rules/text) | Ensuring user-facing text comes from string resources and keeping the domain layer free of display strings |
 
 ## Desktop and mobile
 
-A desktop app and a mobile app built with PulsePlatform are two products, each shaped for how it is used, and they share their domain and data rather than their screens; an app on both keeps them under `desktop/` and `mobile/`, as [Desktop and mobile](/guide/rules/modules#desktop-and-mobile) describes. The rules and the core are the same on every platform: `PulseViewModel` holds one immutable state, handles actions and emits events, and `PulseContent` binds it to the UI. What differs is how many ViewModels a screen has.
+Desktop windows and mobile screens have different interaction patterns. PulsePlatform treats them as separate UI products that share `core` modules (`domain`, `data`, `designsystem`, `ui`) rather than sharing screens. Multi-product projects organize them under `desktop/` and `mobile/` (see [Desktop and mobile](/guide/rules/modules#desktop-and-mobile)).
 
-A desktop window shows a sidebar, an editor and an inspector at once. Each is a **content** with its own ViewModel, a **host** lays them out, and a **Container** above them carries messages between them. A phone shows one screen at a time, so a **screen** has one ViewModel and binds it itself, with no Container.
+Both platforms share the same MVI core (`PulseViewModel` and `PulseContent`), differing only in how ViewModels are composed:
+
+- **Desktop (`mvi-desktop`)** — A window can display multiple panes (sidebar, editor, inspector) at once. Each pane is a **content** with its own `PulseViewModel`. A **host** arranges those contents, and a `PulseContainer` coordinates them via Broadcast, Unicast, and Refresh.
+- **Mobile (`mvi-mobile`)** — A phone displays one screen at a time. Each feature is a single **screen** bound to a single `PulseViewModel`, with no `PulseContainer`.
 
 | | Desktop | Mobile |
 |---|---|---|
 | Artifact | `mvi-desktop` | `mvi-mobile` |
 | Targets | JVM (Compose Desktop) | Android, iOS (Compose Multiplatform) |
-| A feature is | a host, its contents, and a Container | one screen and one ViewModel |
-| Binds a ViewModel | each content | the screen |
-| Messages between ViewModels | Broadcast and Unicast through the Container | none |
-| Rules | `assertPulseMviConventions()` | `assertPulseMobileConventions()` |
+| Feature layout | Host, Contents, and Container | One Screen and one ViewModel |
+| ViewModel binding | Each Content | Screen |
+| Cross-ViewModel messaging | Broadcast and Unicast via `PulseContainer` | None |
+| Architecture rules | `assertPulseMviConventions()` | `assertPulseMobileConventions()` |
 
-```
+```text
 Desktop                                  Mobile
 counter/                                 counter/
 ├── CounterHost.kt                       ├── CounterScreen.kt
@@ -56,19 +66,19 @@ counter/                                 counter/
 
 ## Artifacts
 
-PulsePlatform is published on JitPack as five artifacts. Use the rules on every platform, and the MVI and Navigation 3 artifacts for your target.
+PulsePlatform is published on JitPack as five artifacts:
 
-| Artifact | Role | Platforms |
+| Artifact | Purpose | Platforms |
 |---|---|---|
-| `architecture` | the rules, as Konsist assertions for your tests | runs on the JVM; checks desktop and mobile code |
-| `mvi-desktop` | `PulseViewModel`, `PulseContainer`, `PulseHost`, `PulseContent` and the five marker interfaces | desktop |
-| `mvi-mobile` | `PulseViewModel`, `PulseContent` and three marker interfaces | Android, iOS |
-| `navigation-desktop` | ties ViewModels and Containers to a Navigation 3 back stack entry | desktop |
-| `navigation-mobile` | ties ViewModels to a Navigation 3 back stack entry | Android, iOS |
+| `architecture` | Konsist architecture assertions | Runs on JVM; inspects desktop and mobile sources |
+| `mvi-desktop` | `PulseViewModel`, `PulseContainer`, `PulseHost`, `PulseContent`, and 5 marker interfaces | Desktop (JVM) |
+| `mvi-mobile` | `PulseViewModel`, `PulseContent`, and 3 marker interfaces | Android, iOS |
+| `navigation-desktop` | Navigation 3 integration (`rememberPulseViewModel`, `rememberPulseContainer`, `rememberPulseNavEntryDecorators`) | Desktop (JVM) |
+| `navigation-mobile` | Navigation 3 integration (`rememberPulseViewModel`, `rememberPulseNavEntryDecorators`) | Android, iOS |
 
 ## Installation
 
-Add JitPack to `settings.gradle.kts`, then the artifacts for your platform to `build.gradle.kts`. Replace `<version>` with a tag from [GitHub Releases](https://github.com/kaleidot725/PulsePlatform/releases).
+Add the JitPack repository to `settings.gradle.kts`, then add the artifacts for your target platform in `build.gradle.kts`. Replace `<version>` with a release tag from [GitHub Releases](https://github.com/kaleidot725/PulsePlatform/releases).
 
 ```kotlin
 // settings.gradle.kts
@@ -80,7 +90,7 @@ dependencyResolutionManagement {
 ```
 
 ```kotlin
-// build.gradle.kts — desktop
+// build.gradle.kts (Desktop)
 dependencies {
     implementation("com.github.kaleidot725.PulsePlatform:mvi-desktop:<version>")
     implementation("com.github.kaleidot725.PulsePlatform:navigation-desktop:<version>")
@@ -89,7 +99,7 @@ dependencies {
 ```
 
 ```kotlin
-// build.gradle.kts — mobile (Compose Multiplatform)
+// build.gradle.kts (Mobile — Compose Multiplatform)
 kotlin {
     sourceSets {
         commonMain.dependencies {
@@ -100,7 +110,7 @@ kotlin {
 }
 
 dependencies {
-    // the rules run in the Android unit tests
+    // Architecture rules run in Android JVM unit tests
     testImplementation("com.github.kaleidot725.PulsePlatform:architecture:<version>")
 }
 ```
@@ -116,7 +126,7 @@ dependencies {
 
 ## Next steps
 
-- [Desktop quick start](/guide/getting-started) — a counter window with a host, a content and a Container
-- [Mobile quick start](/guide/getting-started-mobile) — a counter screen on Android and iOS
-- [Building with AI agents](/guide/ai-agents) — set up the rules so an agent checks its own work
-- [Rules](/guide/rules/) — every rule and why it exists
+- [Desktop quick start](/guide/getting-started) — Build a Compose Desktop counter window with Host, Content, and Container
+- [Mobile quick start](/guide/getting-started-mobile) — Build a counter screen for Android and iOS
+- [Building with AI agents](/guide/ai-agents) — Wire the architecture rules into an AI-assisted workflow
+- [Rules](/guide/rules/) — Explore all architecture checks

@@ -1,31 +1,27 @@
 # Navigation 3
 
-`PulseViewModel` の寿命を Navigation 3 のバックスタックエントリに結びつける任意のアーティファクトが 2 つあります。デスクトップ向けに `mvi-desktop` と並ぶ `navigation-desktop`、Android と iOS 向けに `mvi-mobile` と並ぶ `navigation-mobile` です。パッケージと API は同じですが、モバイルには Container がないので、`rememberPulseContainer` はデスクトップ版だけにあります。このページの内容はどちらにも当てはまります。
+PulsePlatform は Navigation 3 向けのオプションアーティファクトとして、デスクトップ用の `navigation-desktop` と Android・iOS 用の `navigation-mobile` を提供しています。どちらも `jp.kaleidot725.pulse.navigation` パッケージに属し、`rememberPulseContainer` がデスクトップ専用である点以外は共通の API です。
 
-`mvi-desktop` も `mvi-mobile` も寿命については何も決めていません。`PulseViewModel` は `androidx.lifecycle.ViewModel` なので、それを保持している `ViewModelStore` が寿命を決めます。このアーティファクトが提供するのは、バックスタックエントリごとのストアと、ViewModel をそこに入れる Composable です。
+`PulseViewModel` は `androidx.lifecycle.ViewModel` のサブクラスであるため、生存期間は保持先の `ViewModelStore` によって決まります。本アーティファクトは、バックスタックエントリごとに `ViewModelStoreOwner` を割り当てるデコレータと、そこに ViewModel / Container を保持するヘルパーを提供します。
 
-組み込みの手順は [デスクトップのクイックスタート 手順 5](/ja/guide/getting-started#_5-viewmodel-を-navigation-3-の-destination-にスコープする) と [モバイルの Screen](/ja/guide/mobile#navigation-3-と使う) にあります。このページでは、その手順が何をしているかを解説します。
+具体的なコード例は [デスクトップのクイックスタート 手順 5](/ja/guide/getting-started#_5-viewmodel-を-navigation-3-のルートにスコープする) および [Screen](/ja/guide/mobile#navigation-3-との連携) を参照してください。
 
-## アーティファクトが追加するもの
-
-Composable がデスクトップでは 3 つ、モバイルでは 2 つ、それだけです。コアは Navigation 3 や lifecycle-compose に依存しません。
+## 提供される Composable
 
 | Composable | 役割 |
 |---|---|
-| `rememberPulseViewModel` | スコープにあるオーナーの `ViewModelStore` に `PulseViewModel` を生成する。既にあればそれを返す |
-| `rememberPulseContainer` | 同じことを `PulseContainer` に対して行う（デスクトップのみ） |
-| `rememberPulseNavEntryDecorators` | `NavDisplay` の各エントリをオーナーにするための `NavEntryDecorator` のリスト |
+| `rememberPulseViewModel` | 現在の `ViewModelStoreOwner` にスコープされた `PulseViewModel` を生成または取得 |
+| `rememberPulseContainer` | 現在の `ViewModelStoreOwner` にスコープされた `PulseContainer` を生成または取得（デスクトップ専用） |
+| `rememberPulseNavEntryDecorators` | `NavDisplay` の各エントリを `ViewModelStoreOwner` にするためのデコレータ一覧を返す |
 
-## オーナーはどう決まるか
+## オーナーの解決ルール
 
-`rememberPulseViewModel` は `LocalViewModelStoreOwner.current` を読み、そのオーナーの `ViewModelStore` にインスタンスを保持します。自分でオーナーを作ることはありません。呼び出した場所でスコープにあるオーナーが、そのまま寿命を決めます。
+`rememberPulseViewModel` は `LocalViewModelStoreOwner.current` を参照し、その `ViewModelStore` にインスタンスを保存します。呼び出し位置によって生存期間が変わります。
 
-どこで呼ぶかで、オーナーは変わります。
+- **`Window` または `Activity` の直下** — ウィンドウ・Activity と同じ期間生存します。
+- **`NavDisplay` の `entry` ブロック内**（`rememberPulseNavEntryDecorators()` 指定時） — そのバックスタックエントリと同じ期間生存します。
 
-- **`Window` や Activity の直下** — オーナーはウィンドウや Activity です。ViewModel は画面と同じ長さだけ生きます
-- **`NavDisplay` の destination の中** — `rememberPulseNavEntryDecorators()` を渡した `NavDisplay` では、バックスタックの各エントリが独自のオーナーを持ちます。ViewModel はそのエントリのストアに入ります
-
-したがって、ルートに属させたいものは `NavDisplay` より上で生成してはいけません。destination の外で生成した ViewModel はウィンドウのストアに入り、すべてのルートより長生きします。
+ルート固有の ViewModel は必ず `entry` ブロック内で生成してください。`NavDisplay` より外側で生成するとウィンドウや Activity のストアに保持され、ルートを閉じても破棄されません。
 
 ```mermaid
 flowchart TB
@@ -45,29 +41,25 @@ flowchart TB
     ND --> E2
 ```
 
-## なぜデコレータが 2 つ必要か
+## 2 つのデコレータをまとめて返す理由
 
-`NavDisplay` の `entryDecorators` の既定値は、saveable state holder のデコレータ 1 つだけです。これが `rememberSaveable` の状態をバックスタックをまたいで保持しています。
+`NavDisplay` のデフォルトの `entryDecorators` には、`rememberSaveable` の状態を保持するための `rememberSaveableStateHolderNavEntryDecorator()` のみが設定されています。`rememberViewModelStoreNavEntryDecorator()` だけを渡すとデフォルトが上書きされ、`rememberSaveable` の状態が失われてしまいます。
 
-ViewModel をエントリにスコープするには、もう 1 つデコレータが要ります。`lifecycle-viewmodel-navigation3` の `rememberViewModelStoreNavEntryDecorator()` です。ただし、こちらだけを渡すと既定値が置き換わり、saveable state が黙って失われます。
+`rememberPulseNavEntryDecorators()` は両方のデコレータを適切な順序で返すため、状態保存と ViewModel スコープを安全に併用できます。
 
-`rememberPulseNavEntryDecorators()` は両方を、`NavDisplay` が期待する順で返します。この間違いを起こしにくくすることが、このアーティファクトの存在意義の 1 つです。
+## バックスタック操作とライフサイクル
 
-## バックスタック上の寿命
-
-ストアはエントリに属しているので、ViewModel はコンポジションではなくルートに従います。
-
-| ルートの状態 | ViewModel |
+| バックスタックの状態 | ViewModel の挙動 |
 |---|---|
-| push された | 生成され、`PulseContent` が `onSetup()` を一度実行する |
-| 別の destination で覆われた | Composable は消えるがエントリは残る。状態も実行中のコルーチンも保持される |
-| 戻ってきた | 同じインスタンスが見つかる。`onSetup()` は繰り返されない |
-| pop された | エントリの `ViewModelStore` が破棄され、`onCleared()` がスコープをキャンセルして Container を close する |
-| オーナーが生きたままコンポジションが再起動した | 再利用され、状態は維持される |
+| ルートがプッシュされた | 生成され、`PulseContent` が `onSetup()` を 1 度だけ実行 |
+| 別ルートが上に積まれた | Composable は破棄されるがエントリは残るため、状態とコルーチンを維持 |
+| 元のルートに戻った | 既存インスタンスを再利用（`onSetup()` は再実行しない） |
+| ルートがポップされた | エントリの `ViewModelStore` がクリアされ、`onCleared()` でスコープをキャンセル・Container をクローズ |
+| オーナーが生存したまま再コンポジション | 既存インスタンスを再利用し状態を維持 |
 
-## キー
+## キーの指定
 
-キーの既定値は ViewModel の完全修飾クラス名です。キーはオーナー単位で一意なので、同じオーナーの下に同じ型を 2 つ置くと衝突します。明示的なキーを与えてください。デモの 4 つのエリアは同じクラスなので、4 つすべてにキーを付けています。
+デフォルトのキーはクラスの完全修飾名です。キーは `ViewModelStoreOwner` 内で一意である必要があるため、同じ型の ViewModel を 1 つのオーナー配下で複数生成する場合は明示的に `key` を指定してください。
 
 ```kotlin
 val left = rememberPulseViewModel(key = "left") { CounterViewModel(leftRepository) }
@@ -76,12 +68,12 @@ val right = rememberPulseViewModel(key = "right") { CounterViewModel(rightReposi
 
 ## Navigation 3 を使わない場合
 
-このアーティファクトは必須ではありません。`PulseViewModel` は `androidx.lifecycle.ViewModel` なので、`viewModel()` や `koinViewModel()` でも生成できます。`PulseContent` はどう作られたかに関係なく `onSetup()` を実行します。
+本アーティファクトの利用は必須ではありません。`PulseViewModel` は `androidx.lifecycle.ViewModel` なので、標準の `viewModel()` や `koinViewModel()` でも生成でき、`PulseContent` による `onSetup()` も同様に動作します。
 
-変わるのは後始末です。`close()` を呼ぶのは `onCleared()` で、それを呼ぶのは `ViewModelStore` だけです。ストアなしで持つ場合は [ライフサイクルを自前で扱う](/ja/guide/viewmodel#ライフサイクルを自前で扱う) を参照してください。
+`ViewModelStore` を使わずに保持する場合は [ライフサイクルを手動で管理する](/ja/guide/viewmodel#ライフサイクルを手動で管理する) を参照してください。
 
 ## 次のステップ
 
-- [デスクトップのクイックスタート](/ja/guide/getting-started#_5-viewmodel-を-navigation-3-の-destination-にスコープする) — 組み込みの手順
-- [Navigation 3 API](/ja/api/navigation3) — 完全なシグネチャとオーナー解決のルール
-- [ViewModel](/ja/guide/viewmodel) — ライフサイクルフックと状態更新
+- [デスクトップのクイックスタート](/ja/guide/getting-started#_5-viewmodel-を-navigation-3-のルートにスコープする) — 実装手順
+- [Navigation 3 API](/ja/api/navigation3) — シグネチャとオーナー解決の詳細
+- [ViewModel](/ja/guide/viewmodel) — ライフサイクルフックと状態管理

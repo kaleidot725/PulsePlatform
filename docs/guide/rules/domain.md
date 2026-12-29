@@ -1,33 +1,33 @@
 # Domain and data
 
-These rules keep the layer below the UI predictable, so a ViewModel always gets data in the same shapes. `assertPulseDomainConventions()` runs them, on the desktop and on mobile alike.
+Domain and data rules standardize how repositories expose data and when to introduce use cases. Run them with `assertPulseDomainConventions()` on both desktop and mobile.
 
 ## Repositories
 
-`assertPulseDomainConventions()` checks how a repository hands out its data. A repository is a class or an interface whose name ends with `Repository`.
+A repository is any class or interface whose name ends with `Repository`.
 
-| Check | Rule | Why |
+| Check | Rule | Rationale |
 |---|---|---|
-| Values to follow are flows | a public property is a cold `Flow` or a `StateFlow` | whoever reads it keeps following it. A `SharedFlow` drops what came before the collector, a public `MutableStateFlow` lets the caller write past the repository, and a plain value is stale once read |
-| One-shot calls return a result | a public function that returns a value returns a `Flow`, a `StateFlow` or kotlin-result's `Result<V, E>` | a one-shot call can fail, and `Result<V, E>` puts the failure and its kinds in the type. `kotlin.Result` has no error type, so it does not count |
+| Values to follow are flows | Public properties must be typed as `Flow` or `StateFlow` | Prevents exposing mutable state (`MutableStateFlow`), hot streams without replay (`SharedFlow`), or stale point-in-time values |
+| One-shot calls return a result | Public functions that return a value must return `Flow`, `StateFlow`, or kotlin-result's `Result<V, E>` | Makes failure modes explicit in the return type (unlike `kotlin.Result`, which erases the error type to `Throwable`) |
 
-### What a repository may do
+### Allowed patterns
 
-These are allowed and are not counted as data the repository hands out.
+The following are exempt from the data-exposure checks:
 
-- A function that returns nothing is a command and is not checked
-- A property holding another repository, or a function such as one a data module exposes, is what the repository uses
-- A private `MutableStateFlow` behind a public `StateFlow` is how the repository changes its own state
+- Functions returning `Unit` (commands)
+- Public properties holding another `…Repository` or a function type
+- Private `MutableStateFlow` backing fields exposed via a public read-only `StateFlow`
 
 ## Use cases
 
-A ViewModel may call a repository directly, so a use case is optional. Write one only when it has work of its own, such as combining two flows or deciding whether to act. `assertPulseDomainConventions()` checks the use cases there are. A use case is a class whose name ends with `UseCase`.
+Use cases are optional—a ViewModel can call a repository directly. Introduce a `…UseCase` class only when there is meaningful domain logic (such as combining multiple repositories or enforcing business rules).
 
-| Check | Rule | Why |
+| Check | Rule | Rationale |
 |---|---|---|
-| Use cases have a package | a use case is in a `usecase` package | the entities, the repository interfaces and the use cases are read for different reasons, so each has its own place |
-| Use cases do work of their own | no public function of a use case is a single line | a one-line use case only hands the call on to a repository. It is a class to read and wire for a call the ViewModel can make itself |
+| Use cases have a package | Every `…UseCase` class must reside in a `usecase` package | Separates use cases from entities (`model`) and repository interfaces (`repository`) |
+| Use cases do work of their own | Public functions in a `…UseCase` must have more than one non-blank line in their body | Prevents boilerplate pass-through wrappers that simply forward a single call to a repository |
 
 ## Next steps
 
-- [Modules and Koin](/guide/rules/modules) — where the domain and the data layer live
+- [Modules and Koin](/guide/rules/modules) — Module boundaries, packages, and DI wiring

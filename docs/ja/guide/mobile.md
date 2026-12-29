@@ -1,20 +1,20 @@
-# モバイルの Screen
+# Screen
 
-`mvi-mobile` は、Android と iOS の Compose Multiplatform 向けの、PulsePlatform の MVI アーティファクトです。スマートフォンは一度に 1 つの画面を表示し、そこには ViewModel が 1 つあれば足ります。そこでモバイルの feature は、ViewModel を 1 つ結びつける **Screen** 1 つになります。複数の ViewModel を調整する Container はなく、Container のためだけにあるものはアーティファクトから外しています。ルールはこの形を [`assertPulseMobileConventions()`](/ja/guide/rules/ui#モバイル) で検査します。
+`mvi-mobile` は Android・iOS（Compose Multiplatform）向けの MVI アーティファクトです。スマートフォンは 1 度に 1 画面を表示するため、モバイルの feature は 1 つの **Screen** と 1 つの `PulseViewModel` で構成し、`PulseContainer` は持ちません。この構成は [`assertPulseMobileConventions()`](/ja/guide/rules/ui#モバイル) で検証できます。
 
-## アーティファクトが持つもの
+## 含まれる API
 
-パッケージはデスクトップと同じ `jp.kaleidot725.pulse.mvi` で、残したものの振る舞いも同じです。`onSetup` は `PulseContent` が ViewModel を初めて監視したときに実行され、`cancel` と `close` はそこで始めた処理を終わらせ、Event は UI が収集するまでバッファされます。`PulseViewModel` の型パラメータは 5 つではなく 3 つで、`onReceive` と `unicast` はありません。
+パッケージ名（`jp.kaleidot725.pulse.mvi`）と基本動作（初回監視時の `onSetup()`、`cancel()` / `close()` によるキャンセル、Event のバッファリング）は `mvi-desktop` と同じです。`PulseViewModel` の型パラメータは 3 つ（`UiState`、`UiAction`、`Event`）になり、Container 関連の API は除外されています。
 
-| 残したもの | 外したもの |
+| 含まれるもの | 含まれないもの |
 |---|---|
 | `PulseState`、`PulseAction`、`PulseEvent` | `PulseBroadcast`、`PulseUnicast` |
-| `PulseViewModel<State, Action, Event>` | `PulseContainer` |
+| `PulseViewModel<UiState, UiAction, Event>` | `PulseContainer` |
 | `PulseContent` | `PulseHost` |
 
-## Screen
+## Screen の役割
 
-Screen はルートが表示するもので、ViewModel と UI が出会う唯一の場所です。アプリで ViewModel を作っている手段で ViewModel を作ります。Android でも iOS でも使える lifecycle-viewmodel-compose の `viewModel()`、`koinViewModel()`、`navigation-mobile` の `rememberPulseViewModel` などです。それを `PulseContent` で結びつけ、State とコールバックを Section に渡し、戻るなど画面の外に出ていく Event を自分のコールバックに変えます。こうすると、画面遷移は Screen を表示する側に残ります。
+Screen はルートのエントリポイントであり、ViewModel と UI を接続する唯一の場所です。`viewModel()`、`koinViewModel()`、または `navigation-mobile` の `rememberPulseViewModel()` で ViewModel を取得して `PulseContent` に渡し、純粋な Section へ状態とコールバックを引き渡します。画面遷移などのイベントは Screen のコールバック引数へ委譲します。
 
 ```kotlin
 @Composable
@@ -33,16 +33,16 @@ fun CounterScreen(onBack: () -> Unit) {
 }
 ```
 
-## ViewModel の寿命
+## ViewModel のライフサイクル
 
-`PulseViewModel` は `androidx.lifecycle.ViewModel` なので、Android でも iOS でも、それを保持する `ViewModelStoreOwner` が寿命を決めます。Screen で呼んだ `viewModel()` は、スコープにあるオーナー（Android では Activity、iOS では Compose が用意するオーナー、Navigation 3 ではバックスタックのエントリ）に ViewModel を保持します。Android の構成変更ではインスタンスが再利用されるので、`onSetup` は再実行されず、State もそのままです。画面を完全に離れるとオーナーがクリアされ、`onCleared` が ViewModel の始めた処理をキャンセルします。
+`PulseViewModel` は `androidx.lifecycle.ViewModel` を継承しているため、Android の `Activity`、iOS の Compose ホスト、または Navigation 3 のバックスタックエントリといった `ViewModelStoreOwner` の寿命に従います。Android で画面回転などの構成変更が起きても同じインスタンスが再利用され、`onSetup()` は再実行されません。オーナーがクリアされると `onCleared()` が `coroutineScope` をキャンセルします。
 
-## Navigation 3 と使う
+## Navigation 3 との連携
 
-`navigation-mobile` は、Screen の ViewModel を Navigation 3 のバックスタックエントリにスコープします。`NavDisplay` に `rememberPulseNavEntryDecorators()` を渡し、Screen の中で `rememberPulseViewModel`、または同じエントリのオーナーを見つける `viewModel()` で ViewModel を作ります。すると ViewModel は、そのルートがバックスタックにある間だけ生きます。別の Screen に覆われている間は State も処理も保ち、ポップされるとクリアされます。オーナーがどう決まるかは [Navigation 3](/ja/guide/navigation3) にあります。
+`navigation-mobile` を追加すると、画面ごとの ViewModel を Navigation 3 のバックスタックエントリにスコープできます。`NavDisplay` に `rememberPulseNavEntryDecorators()` を渡し、ルート内で `rememberPulseViewModel`（または `viewModel()`）を呼んでください。別画面が上に積まれている間は状態とコルーチンが維持され、ポップされると破棄されます。詳細は [Navigation 3](/ja/guide/navigation3) を参照してください。
 
 ```kotlin
-// build.gradle.kts、commonMain
+// build.gradle.kts（commonMain）
 implementation("com.github.kaleidot725.PulsePlatform:navigation-mobile:<version>")
 ```
 
@@ -74,7 +74,7 @@ fun CounterScreen(onBack: () -> Unit) {
 
 ## 次のステップ
 
-- [モバイルのクイックスタート](/ja/guide/getting-started-mobile) — カウンター画面を作って検査する
-- [UI の構成のルール](/ja/guide/rules/ui#モバイル) — モバイルの配置をルールごとに
-- [Navigation 3](/ja/guide/navigation3) — バックスタックのエントリが ViewModel をどう持つか
-- [ViewModel](/ja/guide/viewmodel) — State、Action、Event とライフサイクルフック
+- [モバイルのクイックスタート](/ja/guide/getting-started-mobile) — カウンター画面の作成とルール検証
+- [UI の構成ルール](/ja/guide/rules/ui#モバイル) — モバイル feature の規約一覧
+- [Navigation 3](/ja/guide/navigation3) — バックスタックエントリ単位のスコープ管理
+- [ViewModel](/ja/guide/viewmodel) — ライフサイクルフックと状態更新

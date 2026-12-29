@@ -1,12 +1,13 @@
 # ViewModel
 
-`PulseViewModel` is the core building block of the library. It holds the UI state of the part of the UI it answers for: a content on the desktop, a screen on mobile. It is the same class on both, except that the desktop version takes two more type parameters, for the Broadcast and Unicast it shares with its Container, and has `onReceive` and `unicast` to use them.
+`PulseViewModel` is the base class that owns UI state, handles actions, and emits one-time events for a desktop content or a mobile screen. It extends `androidx.lifecycle.ViewModel`, so its lifecycle is managed by its `ViewModelStoreOwner`.
+
+On desktop (`mvi-desktop`), `PulseViewModel` takes five type parameters to support Container communication (`Broadcast` and `Unicast`). On mobile (`mvi-mobile`), it takes three (`UiState`, `UiAction`, `Event`).
 
 ## Creating a ViewModel
 
-Extend `PulseViewModel` with its type parameters: five on the desktop, three on mobile.
-
 ```kotlin
+// Desktop (mvi-desktop)
 class MyViewModel : PulseViewModel<MyState, MyAction, MyEvent, MyBroadcast, MyUnicast>(
     initialUiState = MyState(),
 ) {
@@ -17,7 +18,7 @@ class MyViewModel : PulseViewModel<MyState, MyAction, MyEvent, MyBroadcast, MyUn
 ```
 
 ```kotlin
-// mobile
+// Mobile (mvi-mobile)
 class MyViewModel : PulseViewModel<MyState, MyAction, MyEvent>(
     initialUiState = MyState(),
 ) {
@@ -30,12 +31,12 @@ class MyViewModel : PulseViewModel<MyState, MyAction, MyEvent>(
 
 ### `onSetup()`
 
-Called once, by `PulseContent`, the first time it observes the ViewModel. Use this to start long-running coroutines such as repository flows.
+Called once by `PulseContent` the first time it observes this ViewModel instance. Use it to start long-running coroutines such as collecting repository flows.
 
 ::: tip
-The lifetime follows the `ViewModelStoreOwner` holding the ViewModel, not the composition. A composition restart, another destination covering the route, or a refresh of the subtree all keep the state, and none of them repeats `onSetup()`. The scope is cancelled when the owner is cleared.
+Because the ViewModel is stored in a `ViewModelStoreOwner`, recompositions, navigation overlays, and `Container.refresh()` preserve state without re-running `onSetup()`. When the owner is cleared, `onCleared()` cancels `coroutineScope`.
 
-For tying a ViewModel to a single destination, see [Navigation 3](/guide/navigation3).
+See [Navigation 3](/guide/navigation3) for scoping a ViewModel to a back stack entry.
 :::
 
 ```kotlin
@@ -50,7 +51,7 @@ override fun onSetup() {
 
 ### `onAction(uiAction)`
 
-Called each time the UI dispatches an action. Keep this non-blocking — launch coroutines for async work:
+Called whenever the UI dispatches an action. Keep this method non-blocking and launch asynchronous work in `coroutineScope`:
 
 ```kotlin
 override fun onAction(uiAction: MyAction) {
@@ -65,7 +66,7 @@ override fun onAction(uiAction: MyAction) {
 
 ### `onReceive(broadcast)`
 
-Desktop only. Called when the parent Container delivers a broadcast. You can update state or emit events:
+*Desktop only.* Called when the parent `PulseContainer` broadcasts a message:
 
 ```kotlin
 override fun onReceive(broadcast: MyBroadcast) {
@@ -78,7 +79,7 @@ override fun onReceive(broadcast: MyBroadcast) {
 
 ## Updating State
 
-Use `update { }` to produce the next immutable state. The lambda receives the current state as `this`:
+Call `update { }` to emit a new immutable state. The lambda receives the current state as `this`:
 
 ```kotlin
 update { copy(count = count + 1, isLoading = false) }
@@ -86,35 +87,34 @@ update { copy(count = count + 1, isLoading = false) }
 
 ## Emitting Events
 
-Use `event()` to send a one-time side effect to the UI:
+Call `event()` to send a one-time side effect to the UI:
 
 ```kotlin
 event(MyEvent.NavigateTo(Screen.Detail))
 event(MyEvent.ShowError("Something went wrong"))
 ```
 
+Events are backed by a buffered `Channel` (capacity 64, dropping the oldest on overflow), so `event()` never suspends and queues events emitted while no collector is attached.
+
 ## Accessing Current State
 
-Read the latest state snapshot synchronously via `currentState`:
+Read the latest state synchronously with `currentState` (shorthand for `state.value`):
 
 ```kotlin
 override fun onAction(uiAction: MyAction) {
-    if (currentState.isLoading) return  // guard check
+    if (currentState.isLoading) return
     coroutineScope.launch { /* ... */ }
 }
 ```
 
 ## Driving the lifecycle yourself
 
-`PulseContent` runs `onSetup()` for you, whichever way the ViewModel was built. What changes is
-teardown. `close()` is called by `onCleared()`, and only a `ViewModelStore` calls that.
+`PulseContent` automatically invokes `onSetup()` regardless of how the ViewModel was created, but `close()` is only called automatically when a `ViewModelStore` clears the ViewModel via `onCleared()`.
 
-Hold a ViewModel in a plain `remember` and nothing ever clears it, so cancel it yourself. A
-Container needs the same treatment.
+If you instantiate a ViewModel or Container with plain `remember` instead of a `ViewModelStore`, cancel or close it manually in a `DisposableEffect`:
 
 ::: warning
-The ViewModel then lives exactly as long as this composition. Leaving and re-entering it builds a
-new instance, and its state is lost. Add `navigation-desktop` when that matters.
+A ViewModel held only in `remember` is tied to that composition and loses its state if the composition leaves the tree. Use `navigation-desktop` / `navigation-mobile` or `viewModel()` when state should survive composition restarts.
 :::
 
 ```kotlin

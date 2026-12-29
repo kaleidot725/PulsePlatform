@@ -1,65 +1,70 @@
 # API 概要
 
-PulsePlatform は役割ごとに 1 つのパッケージを公開しています。ルールは `jp.kaleidot725.pulse.architecture`（`architecture` アーティファクト）にあります。ライブラリは `jp.kaleidot725.pulse.mvi` にあり、デスクトップ向けに `mvi-desktop`、Android と iOS 向けに `mvi-mobile` として公開しています。Navigation 3 対応は `jp.kaleidot725.pulse.navigation` にあり、`navigation-desktop` と `navigation-mobile` として公開しています。
+PulsePlatform の公開 API は役割ごとに 3 つのパッケージに分かれています。
+
+- `jp.kaleidot725.pulse.architecture`（`architecture`）— Konsist ベースのアーキテクチャアサーションとクエリ
+- `jp.kaleidot725.pulse.mvi`（`mvi-desktop` / `mvi-mobile`）— MVI の基底クラス、Composable、マーカーインターフェース
+- `jp.kaleidot725.pulse.navigation`（`navigation-desktop` / `navigation-mobile`）— オプションの Navigation 3 連携
 
 ## ルール
 
-テストから呼ぶアサートと、その土台のクエリです。[ルール API](/ja/api/rules) の内容は、検査がどちらかを明記している場合を除き、デスクトップとモバイルのコードの両方に当てはまります。
+[ルール API](/ja/api/rules) のアサーションとクエリは JVM 上で実行され、デスクトップ・モバイル双方の Kotlin ソースを検査します。
 
-| アサート | 説明 |
+| アサーション | 説明 |
 |---|---|
-| [`assertPulseMviConventions`](/ja/api/rules#assertpulsemviconventions) | 続く 12 の検査を順に実行する |
-| [`assertStatesAreDataTypes`](/ja/api/rules#assertstatesaredatatypes) | `PulseState` は `data class` または `data object` |
-| [`assertMessagesAreSealedOrDataTypes`](/ja/api/rules#assertmessagesaresealedordatatypes) | メッセージは `data class` / `data object` のケースを持つ `sealed class`、または単独の `data class` / `data object` |
-| [`assertStatesAndMessagesLiveInContracts`](/ja/api/rules#assertstatesandmessagesliveincontracts) | State とメッセージは ViewModel か Container の隣の `…Contracts.kt` に置く |
-| [`assertViewModelsAndContainersAreNamedAfterTheirBase`](/ja/api/rules#assertviewmodelsandcontainersarenamedaftertheirbase) | `…ViewModel` と `…Container` |
-| [`assertViewModelsHoldTheirDataInTheirState`](/ja/api/rules#assertviewmodelsholdtheirdataintheirstate) | ViewModel と Container は `var` プロパティを持たない |
-| [`assertViewModelsLiveInContents`](/ja/api/rules#assertviewmodelsliveincontents) | ViewModel は `content` の下に置く |
-| [`assertContainersLiveAtTheFeatureRoot`](/ja/api/rules#assertcontainersliveatthefeatureroot) | Container は feature のルートに置く |
-| [`assertHostsComposeContents`](/ja/api/rules#asserthostscomposecontents) | Host は `…Host` という名前で、ViewModel を束ねず Content を並べる |
-| [`assertFeaturePackagesHaveARole`](/ja/api/rules#assertfeaturepackageshavearole) | feature の中のファイルは、ルートか `content`・`section`・`component` の下にある |
-| [`assertContentsBindAViewModel`](/ja/api/rules#assertcontentsbindaviewmodel) | Content は `PulseContent` で ViewModel を束ねる |
-| [`assertSectionsAndComponentsArePure`](/ja/api/rules#assertsectionsandcomponentsarepure) | Section と Component はデータとコールバックだけを受け取る |
-| [`assertSectionsAndComponentsHavePreviews`](/ja/api/rules#assertsectionsandcomponentshavepreviews) | すべての Section と Component に `<Name>_Preview` がある |
-| [`assertPulseMobileConventions`](/ja/api/rules#assertpulsemobileconventions) | `mvi-mobile` のアプリ向けの検査を順に実行する |
-| [`assertMobileFeaturesHaveOneViewModel`](/ja/api/rules#assertmobilefeatureshaveoneviewmodel) | モバイルの ViewModel は feature のルートに 1 つだけ置く |
-| [`assertScreensBindTheirViewModel`](/ja/api/rules#assertscreensbindtheirviewmodel) | モバイルの feature のルートの Composable は ViewModel を結びつける `…Screen` |
-| [`assertMobileFeaturePackagesHaveARole`](/ja/api/rules#assertmobilefeaturepackageshavearole) | モバイルの feature の中のファイルは、ルートか `section`・`component` の下にある |
-| [`assertPulseDomainConventions`](/ja/api/rules#assertpulsedomainconventions) | Repository は Flow を公開し、ワンショットの取得は `Result<V, E>` で返す。UseCase は `usecase` に置き、1 行にしない |
-| [`assertPulseModuleConventions`](/ja/api/rules#assertpulsemoduleconventions) | モジュール間の依存が Clean Architecture の向きに従い、domain・data・designsystem がパッケージで分かれている |
-| [`assertPulseKoinConventions`](/ja/api/rules#assertpulsekoinconventions) | Koin モジュールは app モジュールで定義する |
-| [`assertPulseResourceConventions`](/ja/api/rules#assertpulseresourceconventions) | domain は文言を持たず、Composable は文言を文字列リソースから読む |
-| [`PulseModuleLayout`](/ja/api/rules#pulsemodulelayout) | どのモジュール名がどの層に当たるか |
+| [`assertPulseMviConventions`](/ja/api/rules#assertpulsemviconventions) | デスクトップ向けの UI・MVI チェック 12 項目を順に実行 |
+| [`assertStatesAreDataTypes`](/ja/api/rules#assertstatesaredatatypes) | `PulseState` の実装を `data class` / `data object` に限定 |
+| [`assertMessagesAreSealedOrDataTypes`](/ja/api/rules#assertmessagesaresealedordatatypes) | メッセージ型を `sealed class`（`data` ケース）または単一 `data` 型に限定 |
+| [`assertStatesAndMessagesLiveInContracts`](/ja/api/rules#assertstatesandmessagesliveincontracts) | State・メッセージを ViewModel / Container と同じパッケージの `…Contracts.kt` に配置 |
+| [`assertViewModelsAndContainersAreNamedAfterTheirBase`](/ja/api/rules#assertviewmodelsandcontainersarenamedaftertheirbase) | `…ViewModel` / `…Container` の命名規則を強制 |
+| [`assertViewModelsHoldTheirDataInTheirState`](/ja/api/rules#assertviewmodelsholdtheirdataintheirstate) | ViewModel / Container の `var` プロパティを禁止 |
+| [`assertViewModelsLiveInContents`](/ja/api/rules#assertviewmodelsliveincontents) | デスクトップ ViewModel を `content` パッケージ配下に限定 |
+| [`assertContainersLiveAtTheFeatureRoot`](/ja/api/rules#assertcontainersliveatthefeatureroot) | Container を feature ルートに限定 |
+| [`assertHostsComposeContents`](/ja/api/rules#asserthostscomposecontents) | feature ルートの Composable を `…Host` とし、`PulseContent` 呼び出しを禁止 |
+| [`assertFeaturePackagesHaveARole`](/ja/api/rules#assertfeaturepackageshavearole) | デスクトップ feature 配下のサブパッケージを `content` / `section` / `component` に限定 |
+| [`assertContentsBindAViewModel`](/ja/api/rules#assertcontentsbindaviewmodel) | `content` 配下の Composable に `PulseContent` 呼び出しを要求 |
+| [`assertSectionsAndComponentsArePure`](/ja/api/rules#assertsectionsandcomponentsarepure) | Section / Component が値とコールバックのみを受け取ることを検証 |
+| [`assertSectionsAndComponentsHavePreviews`](/ja/api/rules#assertsectionsandcomponentshavepreviews) | public な Section / Component に `<Name>_Preview` を要求 |
+| [`assertPulseMobileConventions`](/ja/api/rules#assertpulsemobileconventions) | モバイル（`mvi-mobile`）向けの UI・MVI チェックを順に実行 |
+| [`assertMobileFeaturesHaveOneViewModel`](/ja/api/rules#assertmobilefeatureshaveoneviewmodel) | モバイル feature のルートに ViewModel を 1 つだけ配置 |
+| [`assertScreensBindTheirViewModel`](/ja/api/rules#assertscreensbindtheirviewmodel) | モバイル feature ルートの Composable を `…Screen` とし、`PulseContent` 呼び出しを要求 |
+| [`assertMobileFeaturePackagesHaveARole`](/ja/api/rules#assertmobilefeaturepackageshavearole) | モバイル feature 配下のサブパッケージを `section` / `component` に限定 |
+| [`assertPulseProductConventions`](/ja/api/rules#assertpulseproductconventions) | `desktop/` にデスクトップ UI 規約、`mobile/` にモバイル UI 規約を自動適用 |
+| [`assertPulseDomainConventions`](/ja/api/rules#assertpulsedomainconventions) | Repository の公開型（`Flow` / `StateFlow` / `Result<V, E>`）と UseCase を検証 |
+| [`assertPulseModuleConventions`](/ja/api/rules#assertpulsemoduleconventions) | Clean Architecture のモジュール依存方向、レイヤー内パッケージ、プロダクト分離を検証 |
+| [`assertPulseKoinConventions`](/ja/api/rules#assertpulsekoinconventions) | Koin モジュール定義を `app` レイヤーのみに限定 |
+| [`assertPulseResourceConventions`](/ja/api/rules#assertpulseresourceconventions) | domain 層の文言と Composable 内のハードコード文字列を禁止 |
+| [`PulseModuleLayout`](/ja/api/rules#pulsemodulelayout) | モジュールディレクトリとレイヤー・プロダクトの対応定義 |
 
 ## ライブラリ
 
-`PulseViewModel`、`PulseContent`、次の 3 つのマーカーは `mvi-desktop` と `mvi-mobile` の両方にあります。モバイルの `PulseViewModel` は型パラメータを 5 つではなく 3 つ取ります。
+`mvi-desktop` と `mvi-mobile` の両方に含まれます。モバイルでは `PulseViewModel` の型パラメータが 3 つになります。
 
 | 宣言 | 説明 |
 |---|---|
-| [`PulseViewModel`](/ja/api/pulse-viewmodel) | 1 つの UI 状態を持ち、Action を処理して Event を発行する抽象基底クラス |
-| [`PulseContent`](/ja/api/composables#pulsecontent) | ViewModel を観測し、状態と Action のディスパッチャを渡す |
-| [`PulseState`](/ja/api/interfaces#pulsestate) | クラスを ViewModel の UI 状態として印付ける |
-| [`PulseAction`](/ja/api/interfaces#pulseaction) | クラスをユーザーの操作として印付ける |
-| [`PulseEvent`](/ja/api/interfaces#pulseevent) | クラスを一度きりの副作用として印付ける |
+| [`PulseViewModel`](/ja/api/pulse-viewmodel) | UI 状態管理・Action 処理・Event 発行を行う抽象基底クラス |
+| [`PulseContent`](/ja/api/composables#pulsecontent) | ViewModel を監視し、State と Action ディスパッチャを提供する Composable |
+| [`PulseState`](/ja/api/interfaces#pulsestate) | UI 状態を表すマーカーインターフェース |
+| [`PulseAction`](/ja/api/interfaces#pulseaction) | ユーザー操作を表すマーカーインターフェース |
+| [`PulseEvent`](/ja/api/interfaces#pulseevent) | 単発の UI 副作用を表すマーカーインターフェース |
 
 ## デスクトップ
 
-`mvi-desktop` だけにあるものです。
+`mvi-desktop` 専用です。
 
 | 宣言 | 説明 |
 |---|---|
-| [`PulseContainer`](/ja/api/pulse-container) | ウィンドウの ViewModel 群を調整する |
-| [`PulseHost`](/ja/api/composables#pulsehost) | Container をサブツリーにスコープし、Refresh と Broadcast のコールバックを渡す |
-| [`PulseBroadcast`](/ja/api/interfaces#pulsebroadcast) | クラスを Container の Broadcast メッセージとして印付ける |
-| [`PulseUnicast`](/ja/api/interfaces#pulseunicast) | クラスを子から親への Unicast メッセージとして印付ける |
+| [`PulseContainer`](/ja/api/pulse-container) | Broadcast・Unicast・Refresh で複数 ViewModel を連携させる基底クラス |
+| [`PulseHost`](/ja/api/composables#pulsehost) | Container をサブツリーにスコープし、`onRefresh` / `onBroadcast` を提供 |
+| [`PulseBroadcast`](/ja/api/interfaces#pulsebroadcast) | Container → ViewModel 間の Broadcast メッセージ用マーカーインターフェース |
+| [`PulseUnicast`](/ja/api/interfaces#pulseunicast) | ViewModel → Container 間の Unicast メッセージ用マーカーインターフェース |
 
 ## 拡張
 
-Navigation 3 対応は任意で、どのプラットフォームでも同じように使えます。デスクトップ向けは `navigation-desktop`、Android と iOS 向けは `navigation-mobile` です。モバイルには Container がないので、`rememberPulseContainer` は `navigation-desktop` だけにあります。
+`navigation-desktop` と `navigation-mobile` で提供される Navigation 3 向けヘルパーです。`rememberPulseContainer` は `navigation-desktop` 専用です。
 
 | 宣言 | 説明 |
 |---|---|
-| [`rememberPulseViewModel`](/ja/api/navigation3#rememberpulseviewmodel) | `ViewModelStoreOwner` にスコープされた ViewModel |
-| [`rememberPulseNavEntryDecorators`](/ja/api/navigation3#rememberpulsenaventrydecorators) | ViewModel をバックスタックエントリにスコープする `NavDisplay` のデコレータ |
-| [`rememberPulseContainer`](/ja/api/navigation3#rememberpulsecontainer) | `ViewModelStoreOwner` にスコープされた Container（デスクトップのみ） |
+| [`rememberPulseViewModel`](/ja/api/navigation3#rememberpulseviewmodel) | 現在の `ViewModelStoreOwner` にスコープされた `PulseViewModel` を生成・取得 |
+| [`rememberPulseNavEntryDecorators`](/ja/api/navigation3#rememberpulsenaventrydecorators) | 状態保存とエントリ単位の ViewModel スコープを提供する `NavDisplay` デコレータ一覧 |
+| [`rememberPulseContainer`](/ja/api/navigation3#rememberpulsecontainer) | 現在の `ViewModelStoreOwner` にスコープされた `PulseContainer` を生成・取得（デスクトップ専用） |

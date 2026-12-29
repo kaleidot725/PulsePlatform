@@ -1,16 +1,14 @@
 # 文言
 
-`assertPulseResourceConventions()` は、アプリを翻訳できる状態に保ちます。描画するモジュール（feature、`core/ui`、`core/designsystem`）は、それぞれ自分の文言を Compose Multiplatform の `composeResources` に文字列リソースとして持ち、`stringResource(Res.string.…)` で読みます。翻訳は `values` の隣に置く `values-<言語>` ディレクトリです。Android だけのアプリなら、Android のリソースと `stringResource(R.string.…)` を使ってもかまいません。検査が見るのはリテラルで、文言をどこから持ってくるかではないからです。モジュールの検査と同じ `PulseModuleLayout` を使い、デスクトップでもモバイルでも同じように当てはまります。
+`assertPulseResourceConventions()` は、ユーザー向けテキストを文字列リソースに外出しし、多言語対応しやすい状態を保つためのルールです。UI を描画する各モジュール（`feature/*`、`core/ui`、`core/designsystem`）は Compose Multiplatform の `composeResources`（`stringResource(Res.string.…)`）または Android リソース（`stringResource(R.string.…)`）を使用します。モジュールチェックと同じ `PulseModuleLayout` を受け取り、デスクトップ・モバイル共通で動作します。
 
-ラベルが必要なエンティティには、描画するモジュールでラベルを付けます。検査を表に、デモがエリアの位置にラベルを付ける例をその下に示します。
-
-| 検査 | ルール | 理由 |
+| チェック | ルール | 理由 |
 |---|---|---|
-| domain は文言を持たない | domain の文字列リテラルに文字を含めない | domain に置いたラベルは、それを表示するすべての画面で 1 つの言語になる。domain はケースを型で表し、描画するモジュールが文字列リソースに対応付ける |
-| Composable は文言をリソースから読む | Composable は `Text("…")` や、`text`・`title`・`label`・`placeholder`・`contentDescription` の引数にリテラルを渡さない | そこに書いたリテラルは 1 つの言語でしか読めない。`"$count"` のように値を埋め込むだけのリテラルと、`@Preview` の中は対象外 |
+| domain に文言を持たない | `core/domain` 内の文字列リテラルに文字（レター）を含めない（`$var` / `${expr}` テンプレート除去後） | ドメイン層を特定言語に依存させないため。表示ラベルへのマッピングは UI モジュール側で行う |
+| Composable はリソースから文言を取得 | `@Preview` 以外の Composable で、`Text("…")` または `text` / `title` / `label` / `placeholder` / `contentDescription` 引数に文字を含む文字列リテラルを渡さない | ハードコードされた文言を防ぐため。`"$count"` のような値展開のみのリテラルや `@Preview` 内のサンプル文字列は許可 |
 
 ```kotlin
-// feature/count — domain の enum は自分のラベルを持たない
+// feature/count — domain の enum を UI モジュール側で StringResource にマッピングする例
 internal val PulseAreaPosition.label: StringResource
     get() =
         when (this) {
@@ -23,4 +21,4 @@ internal val PulseAreaPosition.label: StringResource
 
 ## 次のステップ
 
-- [ルール](/ja/guide/rules/) — テストを用意し、ルールを選ぶ
+- [ルール](/ja/guide/rules/) — ルールスイートの導入とカスタマイズ方法

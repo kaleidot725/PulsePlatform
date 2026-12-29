@@ -1,8 +1,8 @@
 # デスクトップのクイックスタート
 
-このガイドでは、Compose Desktop でカウンターのウィンドウを作ります。Host、Content 1 つ、Container からなり、最後にルールで検査します。Android と iOS については [モバイルのクイックスタート](/ja/guide/getting-started-mobile) を参照してください。
+このガイドでは、Compose Desktop で Host・Content・Container を備えたカウンターウィンドウを作成し、アーキテクチャルールで検証する手順を説明します。Android / iOS 向けの手順は [モバイルのクイックスタート](/ja/guide/getting-started-mobile) を参照してください。
 
-ViewModel の生成には `navigation-desktop` が追加する `rememberPulseViewModel` を使うので、`mvi-desktop` と一緒に追加し、ルールはテストに追加してください。`mvi-desktop` だけでライフサイクルを自前で扱う場合は [ViewModel](/ja/guide/viewmodel) を参照してください。
+ここではライフサイクル管理に `navigation-desktop` の `rememberPulseViewModel` と `rememberPulseContainer` を使用します。`mvi-desktop` 単体で手動管理したい場合は [ViewModel](/ja/guide/viewmodel#ライフサイクルを手動で管理する) を参照してください。
 
 ```kotlin
 dependencies {
@@ -14,38 +14,41 @@ dependencies {
 
 ## 1. State・Action・Event・Broadcast・Unicast を定義する
 
-まず、機能を表す 5 つの型を定義します。これらは使うクラスの隣の Contracts ファイルに置きます。State・Action・Event は ViewModel の隣の `content/counter/CounterContentContracts.kt` に、Broadcast・Unicast は Container の隣の `CounterContracts.kt` に置きます。ここではまとめて示します。
+feature で使う 5 種類の契約型を定義します。規約上の配置場所は次の通りです。
+
+- `State` / `Action` / `Event`: ViewModel と同じパッケージの `…Contracts.kt`（例: `content/counter/CounterContentContracts.kt`）
+- `Broadcast` / `Unicast`: Container と同じパッケージの `…Contracts.kt`（例: `CounterContracts.kt`）
 
 ```kotlin
-// State: Composable が描画する UI データ
+// State: UI が描画する不変な状態
 data class CounterState(val count: Int = 0) : PulseState
 
-// Action: ユーザーが発行する意図
+// Action: UI から発行されるユーザー操作
 sealed class CounterAction : PulseAction {
     data object Increment : CounterAction()
     data object Decrement : CounterAction()
     data object Reset : CounterAction()
 }
 
-// Event: 一度きりの副作用（ナビゲーション、スナックバーなど）
+// Event: 一度だけ処理する副作用（画面遷移、Snackbar など）
 sealed class CounterEvent : PulseEvent {
     data class ShowMessage(val message: String) : CounterEvent()
 }
 
-// Broadcast: Container からすべての ViewModel へ送るメッセージ
+// Broadcast: Container から全 ViewModel へ送るメッセージ
 sealed class CounterBroadcast : PulseBroadcast {
     data object Refresh : CounterBroadcast()
 }
 
-// Unicast: ViewModel から Container へ送るメッセージ
+// Unicast: ViewModel から親 Container へ送るメッセージ
 sealed class CounterUnicast : PulseUnicast {
     data object ResetRequested : CounterUnicast()
 }
 ```
 
-## 2. ViewModel を作る
+## 2. ViewModel を作成する
 
-`PulseViewModel` は自身の UI 状態を管理します。ライフサイクルフックをオーバーライドして、Action と Broadcast を処理します。
+`PulseViewModel` を継承し、初期化処理・Action 処理・Broadcast 受信を実装します。
 
 ```kotlin
 class CounterViewModel(
@@ -53,7 +56,7 @@ class CounterViewModel(
 ) : PulseViewModel<CounterState, CounterAction, CounterEvent, CounterBroadcast, CounterUnicast>(
     initialUiState = CounterState(),
 ) {
-    // PulseContent がこの ViewModel を最初に観測したときに一度だけ呼ばれる
+    // PulseContent が初めて監視したときに 1 度だけ呼ばれる
     override fun onSetup() {
         coroutineScope.launch {
             repository.count.collect { count ->
@@ -65,7 +68,7 @@ class CounterViewModel(
         }
     }
 
-    // ユーザーが Action を発行したときに呼ばれる
+    // UI から Action が送られたときに呼ばれる
     override fun onAction(uiAction: CounterAction) {
         coroutineScope.launch {
             when (uiAction) {
@@ -76,7 +79,7 @@ class CounterViewModel(
         }
     }
 
-    // Container がメッセージを Broadcast したときに呼ばれる
+    // 親 Container から Broadcast を受け取ったときに呼ばれる
     override fun onReceive(broadcast: CounterBroadcast) {
         when (broadcast) {
             CounterBroadcast.Refresh ->
@@ -86,9 +89,9 @@ class CounterViewModel(
 }
 ```
 
-## 3. Container を作る
+## 3. Container を作成する
 
-`PulseContainer` は ViewModel のリストを受け取り、全員への Broadcast やビューの Refresh を提供します。
+連携させる ViewModel のリストを受け取る `PulseContainer` サブクラスを定義します。
 
 ```kotlin
 class CounterContainer(
@@ -96,11 +99,11 @@ class CounterContainer(
 ) : PulseContainer<CounterBroadcast, CounterUnicast>(viewModels = viewModels)
 ```
 
-## 4. Compose UI に接続する
+## 4. Compose UI と接続する
 
 ### エントリポイント
 
-ViewModel と Container をトップレベルで一度だけ生成します。
+ウィンドウ内で ViewModel と Container を生成し、Host に渡します。
 
 ```kotlin
 fun main() = application {
@@ -115,9 +118,9 @@ fun main() = application {
 }
 ```
 
-### Host の Composable
+### Host Composable
 
-Host はルートが表示するもので、feature パッケージのルートに `CounterHost.kt` として、`CounterContainer` の隣に置きます。レイアウトを `PulseHost` で包んで Refresh と Broadcast を使えるようにし、その中に Content を配置します。
+Host は feature ルートの `CounterHost.kt` に配置します。`PulseHost` で囲むことで `onRefresh` と `onBroadcast` が利用可能になり、配下に Content をレイアウトします。
 
 ```kotlin
 @Composable
@@ -141,9 +144,9 @@ fun CounterHost(container: CounterContainer, viewModel: CounterViewModel) {
 }
 ```
 
-### Content の Composable
+### Content Composable
 
-Content は 1 つの ViewModel が受け持つ部分で、`content/counter` に `CounterViewModel` と並べて置きます。その ViewModel を `PulseContent` で束ね、State を観測して Event を処理します。
+Content は `content/counter/` に `CounterViewModel` と並べて配置します。`PulseContent` で State の購読、Action の送出、Event の処理を行います。
 
 ```kotlin
 @Composable
@@ -178,16 +181,14 @@ fun CounterContent(viewModel: CounterViewModel, modifier: Modifier = Modifier) {
 }
 ```
 
-## 5. ViewModel を Navigation 3 の destination にスコープする
+## 5. ViewModel を Navigation 3 のルートにスコープする
 
-手順 4 では ViewModel をトップレベルで生成しました。この場合、ViewModel はウィンドウと同じ長さだけ生きます。Navigation 3 の destination の中で生成すると、そのルートがバックスタックにある間だけ生きるようになります。
+手順 4 では ViewModel と Container が `Window` にスコープされています。Navigation 3 のバックスタックエントリ単位にライフサイクルを紐づけるには、次の 2 点を行います。
 
-必要なのは 2 つです。
+1. `NavDisplay` の `entryDecorators` に `rememberPulseNavEntryDecorators()` を渡し、エントリごとに `ViewModelStoreOwner` を用意する。
+2. `NavDisplay` の外側ではなく、`entry<Route.Counter>` ブロックの中で ViewModel と Container を生成する。
 
-- `NavDisplay` の `entryDecorators` に `rememberPulseNavEntryDecorators()` を渡す。これでバックスタックの各エントリが独自の `ViewModelStoreOwner` を持ちます
-- ViewModel と Container を destination の中で生成する。`NavDisplay` より上では生成しません
-
-この仕組みは [Navigation 3](/ja/guide/navigation3) で解説しています。
+詳しい仕組みは [Navigation 3](/ja/guide/navigation3) を参照してください。
 
 ```kotlin
 sealed interface Route : NavKey {
@@ -218,9 +219,11 @@ fun main() = application {
 }
 ```
 
-## 6. ルールで検査する
+## 6. ルールを実行する
 
-1 本のテストで、プロジェクト全体にルールを実行します。手順 1 と手順 4 のとおりにファイルを置いていれば通ります。Host と Container は feature のルートに、Content とその ViewModel は `content/counter` に置きます。`./gradlew test` で実行し、失敗するとファイルの名前と直し方が示されます。このカウンターは短く保つためにラベルをリテラルで書いているので、UI の構成のルールだけを実行します。実際のアプリでは、ラベルを文字列リソースへ移す文言のルールなど、[ほかのグループ](/ja/guide/rules/) も加えます。
+プロダクションコード全体に対して `assertPulseMviConventions()` を実行するテストを追加し、`./gradlew test` を実行します。規約違反があれば該当ファイルと修正方法がエラーとして報告されます。
+
+このサンプルでは簡潔さのため文字列リテラルを直接書いていますが、実際のアプリでは `assertPulseResourceConventions()` や `assertPulseModuleConventions()` などの [他ルールグループ](/ja/guide/rules/) もあわせて追加してください。
 
 ```kotlin
 class PulsePlatformConventionTest {
@@ -232,9 +235,9 @@ class PulsePlatformConventionTest {
 }
 ```
 
-## デモを動かす
+## デモアプリの実行
 
-リポジトリにはパルスグリッドのデモが含まれています。4 つのエリアが 1 つの Container を共有しています。1 つをタップすると、辺を共有する 2 つに波及します。デモは app、feature、`core` 配下の domain・data・designsystem に分かれ、Koin で組み立て、カウントを DataStore に保存します。[ルール](/ja/guide/rules/) が想定する構成で、すべてのルールを通ります。リポジトリをクローンして実行してください。
+本リポジトリの `demo/` には、PulsePlatform の全ルールに準拠したマルチモジュール構成のデモアプリ（Pulse Grid）が含まれています。4 つのエリアが 1 つの Container を共有し、タップしたエリアから隣接エリアへ Broadcast で更新を伝播させます。
 
 ```bash
 ./gradlew :demo:app:run
@@ -242,8 +245,8 @@ class PulsePlatformConventionTest {
 
 ## 次のステップ
 
-- [UI の構成のルール](/ja/guide/rules/ui) — テストが検査するすべてのルール
-- [MVI](/ja/guide/mvi) — データフローを深く理解する
-- [ViewModel](/ja/guide/viewmodel) — ViewModel の応用パターン
-- [Host と Container](/ja/guide/container) — 複数の ViewModel を調整する
-- [Navigation 3](/ja/guide/navigation3) — バックスタックにスコープされたライフタイムの仕組み
+- [UI の構成ルール](/ja/guide/rules/ui) — UI 規約の全チェック項目
+- [MVI](/ja/guide/mvi) — 単方向データフロー、Broadcast、Unicast、Refresh の仕組み
+- [ViewModel](/ja/guide/viewmodel) — ライフサイクルフックと手動終了処理
+- [Host と Container](/ja/guide/container) — 複数 ViewModel の連携パターン
+- [Navigation 3](/ja/guide/navigation3) — バックスタック単位のライフサイクル管理

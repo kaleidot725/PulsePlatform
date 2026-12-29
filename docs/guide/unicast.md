@@ -1,12 +1,12 @@
 # Unicast
 
-Desktop only. Unicast sends a typed message from a `PulseViewModel` up to its parent `PulseContainer`.
+*Desktop only.* Unicast sends a typed message from a child `PulseViewModel` up to its parent `PulseContainer`.
 
-Use it when handling an action and coordinating the follow-up are split. The child ViewModel owns the immediate user action. The parent Container handles the follow-up, such as broadcasting the result to sibling ViewModels.
+Use Unicast when a ViewModel handles a local user action and the Container should coordinate the follow-up across sibling ViewModels (for example, broadcasting the change or triggering a refresh).
 
 ## Defining a Unicast
 
-Implement `PulseUnicast` with a sealed class whose cases are data classes or data objects. The Unicast type is shared by the Container and every ViewModel registered in it. This generic pairing means a ViewModel cannot emit a Unicast type that the Container does not understand.
+Implement `PulseUnicast` as a `sealed class` with `data class` or `data object` cases. The Container and every ViewModel registered in it share the same `Broadcast` and `Unicast` type parameters, ensuring compile-time type safety:
 
 ```kotlin
 sealed class CounterUnicast : PulseUnicast {
@@ -32,7 +32,7 @@ class CounterContainer(
 
 ## Sending a Unicast
 
-Call `unicast()` from inside a ViewModel. `PulseContainer` collects each registered ViewModel's `unicast` flow internally.
+Call `unicast()` inside a ViewModel. `PulseContainer` automatically collects each registered ViewModel's `unicast` flow upon initialization:
 
 ```kotlin
 override fun onAction(uiAction: CounterAction) {
@@ -55,7 +55,7 @@ override fun onAction(uiAction: CounterAction) {
 
 ## Receiving a Unicast
 
-Override `onReceived()` in the Container. In the example below, the Container takes the Unicast it received from a ViewModel and sends it back out to all ViewModels as a Broadcast.
+Override `onReceived()` in the Container. In the example below, the Container fans the update out to all registered ViewModels via `broadcast()`:
 
 ```kotlin
 override fun onReceived(unicast: CounterUnicast) {
@@ -70,14 +70,14 @@ override fun onReceived(unicast: CounterUnicast) {
 
 | | Unicast | Broadcast | Event |
 |---|---|---|---|
-| Direction | ViewModel -> Container | Container -> all ViewModels | ViewModel -> UI |
+| Direction | ViewModel → Container | Container → all ViewModels | ViewModel → UI |
 | Cardinality | Many-to-one | One-to-many | One-to-one |
 | Purpose | Parent coordination after a child action | Cross-ViewModel notification | One-time UI side effects |
-| Type parameter | `PulseUnicast` | `PulseBroadcast` | `PulseEvent` |
+| Marker interface | `PulseUnicast` | `PulseBroadcast` | `PulseEvent` |
 
 ## Example: Sharing Counter Updates
 
-Two counter ViewModels keep separate local repositories, yet share updates through their parent Container:
+Two counter ViewModels with separate local repositories stay synchronized through their parent Container:
 
 ```kotlin
 sealed class CounterBroadcast : PulseBroadcast {

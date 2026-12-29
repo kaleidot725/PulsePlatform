@@ -1,10 +1,10 @@
 # Broadcast
 
-Desktop only. Broadcast delivers a typed message from a `PulseContainer` to all of its registered `PulseViewModel` instances at once.
+*Desktop only.* Broadcast delivers a typed message from a `PulseContainer` to all of its registered `PulseViewModel` instances at once.
 
 ## Defining a Broadcast
 
-Implement `PulseBroadcast` with a sealed class:
+Implement `PulseBroadcast` using a `sealed class` with `data class` or `data object` cases:
 
 ```kotlin
 sealed class AppBroadcast : PulseBroadcast {
@@ -16,7 +16,7 @@ sealed class AppBroadcast : PulseBroadcast {
 
 ## Sending a Broadcast
 
-Call `broadcast()` on the Container:
+Call `broadcast()` on the Container (or use `onBroadcast` provided by `PulseHost`):
 
 ```kotlin
 container.broadcast(AppBroadcast.ThemeChanged(isDark = true))
@@ -24,7 +24,7 @@ container.broadcast(AppBroadcast.ThemeChanged(isDark = true))
 
 ## Receiving a Broadcast
 
-Override `onReceive()` in each ViewModel that needs to react:
+Override `onReceive()` in each ViewModel that should react to the message:
 
 ```kotlin
 override fun onReceive(broadcast: AppBroadcast) {
@@ -43,7 +43,7 @@ override fun onReceive(broadcast: AppBroadcast) {
 | Direction | Container → all ViewModels | ViewModel → UI |
 | Cardinality | One-to-many | One-to-one |
 | Purpose | Cross-ViewModel coordination | One-time UI side effects |
-| Type parameter | `PulseBroadcast` | `PulseEvent` |
+| Marker interface | `PulseBroadcast` | `PulseEvent` |
 
 ## Example: Syncing Multiple ViewModels
 

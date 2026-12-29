@@ -1,6 +1,7 @@
 # PulseViewModel
 
 ```kotlin
+// mvi-desktop
 abstract class PulseViewModel<
     UiState : PulseState,
     UiAction : PulseAction,
@@ -10,12 +11,8 @@ abstract class PulseViewModel<
 >(
     initialUiState: UiState,
     coroutineDispatcher: CoroutineDispatcher = Dispatchers.Default,
-)
+) : ViewModel()
 ```
-
-Abstract base class that holds the UI state of a content on the desktop, or of a screen on mobile.
-
-The signature above is the desktop's, in `mvi-desktop`. In `mvi-mobile` the class takes three type parameters, and `unicast`, `onReceive()` and `unicast()` do not exist; everything else on this page is the same. Use `unicast()` on the desktop when the ViewModel needs to send messages up to its parent Container.
 
 ```kotlin
 // mvi-mobile
@@ -26,8 +23,10 @@ abstract class PulseViewModel<
 >(
     initialUiState: UiState,
     coroutineDispatcher: CoroutineDispatcher = Dispatchers.Default,
-)
+) : ViewModel()
 ```
+
+Abstract base class extending `androidx.lifecycle.ViewModel` that manages immutable UI state, handles user actions, and emits one-time events. On desktop (`mvi-desktop`), it also supports `Broadcast` and `Unicast` messaging with a parent `PulseContainer`.
 
 ## Properties
 
@@ -37,7 +36,7 @@ abstract class PulseViewModel<
 val state: StateFlow<UiState>
 ```
 
-The current UI state as a hot, read-only `StateFlow`. Collecting it does not change the ViewModel lifecycle.
+Read-only `StateFlow` emitting the current UI state.
 
 ---
 
@@ -47,7 +46,7 @@ The current UI state as a hot, read-only `StateFlow`. Collecting it does not cha
 val currentState: UiState
 ```
 
-Synchronous snapshot of the current UI state. Equivalent to `state.value`.
+Synchronous snapshot of the latest state (`state.value`).
 
 ---
 
@@ -57,8 +56,7 @@ Synchronous snapshot of the current UI state. Equivalent to `state.value`.
 val event: Flow<Event>
 ```
 
-A cold `Flow` of one-time side effects emitted via `event()`. Collected by `PulseContent`. Each
-event goes to a single collector and is consumed; it is not replayed to later collectors.
+Cold `Flow` backed by a buffered `Channel` (capacity 64, `BufferOverflow.DROP_OLDEST`) for one-time side effects emitted via `event()`. Collected by `PulseContent`. Each event is delivered to a single collector and consumed.
 
 ---
 
@@ -68,19 +66,18 @@ event goes to a single collector and is consumed; it is not replayed to later co
 val unicast: SharedFlow<Unicast>
 ```
 
-Desktop only. A hot stream of child-to-parent unicasts emitted via `unicast()`.
+*Desktop only.* Hot `SharedFlow` (extra buffer capacity 64) of messages emitted via `unicast()` and collected by `PulseContainer`.
 
 ---
 
 ### `coroutineScope`
 
 ```kotlin
-val coroutineScope: CoroutineScope
+var coroutineScope: CoroutineScope
+    private set
 ```
 
-A `CoroutineScope` backed by `SupervisorJob` and the dispatcher passed to the constructor. The dispatcher defaults to `Dispatchers.Default` and can be swapped for `Dispatchers.Main` or a test dispatcher.
-
-`cancel()` cancels this scope and replaces it with a fresh one.
+`CoroutineScope` backed by `SupervisorJob() + coroutineDispatcher` (defaulting to `Dispatchers.Default`). Replaced with a new scope on `cancel()`, and permanently cancelled on `close()` / `onCleared()`.
 
 ## Methods
 
@@ -90,11 +87,9 @@ A `CoroutineScope` backed by `SupervisorJob` and the dispatcher passed to the co
 open fun onSetup()
 ```
 
-Called once, by `PulseContent`, the first time it observes the ViewModel. The instance outlives the composition, so leaving and re-entering it does not repeat the call.
+Called once by `PulseContent` the first time it observes this ViewModel instance. Re-entering composition does not invoke it again unless `cancel()` was called. Override to launch long-running collection coroutines in `coroutineScope`.
 
-Override it to start data-collection coroutines. They run in `coroutineScope` and stop when it is cancelled.
-
-Observe an instance from one `PulseContent` at a time. `event` is a single-consumer channel, so a second observer would take events the first never sees.
+Observe each ViewModel instance from only one `PulseContent` at a time because `event` is single-consumer.
 
 ---
 
@@ -104,7 +99,7 @@ Observe an instance from one `PulseContent` at a time. `event` is a single-consu
 abstract fun onAction(uiAction: UiAction)
 ```
 
-Called each time the UI dispatches an action. Launch coroutines for async work here.
+Called when the UI dispatches an action. Keep non-blocking and launch asynchronous work in `coroutineScope`.
 
 ---
 
@@ -114,7 +109,7 @@ Called each time the UI dispatches an action. Launch coroutines for async work h
 open fun onReceive(broadcast: Broadcast)
 ```
 
-Desktop only. Called when the parent `PulseContainer` delivers a broadcast. Default implementation does nothing.
+*Desktop only.* Called when the parent `PulseContainer` broadcasts a message. Default implementation is a no-op.
 
 ---
 
@@ -124,7 +119,7 @@ Desktop only. Called when the parent `PulseContainer` delivers a broadcast. Defa
 fun update(block: UiState.() -> UiState)
 ```
 
-Applies an immutable state update. The lambda receives the current state as `this` and must return the next state:
+Atomically updates `state` using the current state as receiver:
 
 ```kotlin
 update { copy(count = count + 1) }
@@ -138,13 +133,7 @@ update { copy(count = count + 1) }
 fun event(effect: Event)
 ```
 
-Emits a one-time side effect to the UI layer. Collected by the `onEvent` lambda in `PulseContent`.
-
-Buffered, so it never suspends and keeps emission order.
-
-Events emitted while no `PulseContent` is collecting — the destination is covered by another one,
-say — wait in the buffer and arrive when a collector returns. The buffer holds 64; beyond that, the
-oldest event is dropped.
+Non-suspending method that enqueues a one-time side effect into `event` (`trySend`). Events emitted while no `PulseContent` is collecting are queued up to 64 items (oldest dropped on overflow) and delivered once collection resumes.
 
 ---
 
@@ -154,7 +143,7 @@ oldest event is dropped.
 fun unicast(unicast: Unicast)
 ```
 
-Desktop only. Emits a child-to-parent message. The parent `PulseContainer` collects the ViewModel's `unicast` flow and receives the message through `onReceived()`.
+*Desktop only.* Non-suspending method that emits a message to the parent `PulseContainer` (`tryEmit`), which receives it in `onReceived()`.
 
 ---
 
@@ -164,7 +153,7 @@ Desktop only. Emits a child-to-parent message. The parent `PulseContainer` colle
 fun cancel()
 ```
 
-Cancels the work started in `onSetup()` and replaces the scope with a fresh one, with the state preserved. The next `PulseContent` to observe the instance runs `onSetup()` again. Use it when the ViewModel may become active again.
+Cancels `coroutineScope`, replaces it with a fresh scope, and resets the setup flag while preserving `state`. The next `PulseContent` observation will call `onSetup()` again.
 
 ---
 
@@ -174,15 +163,11 @@ Cancels the work started in `onSetup()` and replaces the scope with a fresh one,
 fun close()
 ```
 
-Cancels the work started in `onSetup()` for good. Unlike `cancel()`, it does not replace the scope. `onCleared()` calls it when the owning `ViewModelStore` is cleared, so a discarded ViewModel cannot launch anything that outlives it.
+Permanently cancels `coroutineScope` without creating a replacement scope. Invoked automatically by `onCleared()` when the owning `ViewModelStore` is cleared.
 
 ## Example
 
 ```kotlin
-sealed class CounterUnicast : PulseUnicast {
-    data object ResetRequested : CounterUnicast()
-}
-
 class CounterViewModel(
     private val repository: CounterRepository,
 ) : PulseViewModel<CounterState, CounterAction, CounterEvent, CounterBroadcast, CounterUnicast>(
@@ -201,6 +186,10 @@ class CounterViewModel(
             when (uiAction) {
                 CounterAction.Increment -> repository.increment()
                 CounterAction.Decrement -> repository.decrement()
+                CounterAction.Reset -> {
+                    repository.reset()
+                    unicast(CounterUnicast.ResetRequested)
+                }
             }
         }
     }
@@ -208,29 +197,6 @@ class CounterViewModel(
     override fun onReceive(broadcast: CounterBroadcast) {
         when (broadcast) {
             CounterBroadcast.Reset -> update { CounterState() }
-        }
-    }
-}
-```
-
-```kotlin
-sealed class CounterUnicast : PulseUnicast {
-    data object ResetRequested : CounterUnicast()
-}
-
-class CounterViewModel(
-    private val repository: CounterRepository,
-) : PulseViewModel<CounterState, CounterAction, CounterEvent, CounterBroadcast, CounterUnicast>(
-    initialUiState = CounterState(),
-) {
-    override fun onAction(uiAction: CounterAction) {
-        when (uiAction) {
-            CounterAction.Reset -> {
-                repository.reset()
-                unicast(CounterUnicast.ResetRequested)
-            }
-            CounterAction.Increment -> repository.increment()
-            CounterAction.Decrement -> repository.decrement()
         }
     }
 }
