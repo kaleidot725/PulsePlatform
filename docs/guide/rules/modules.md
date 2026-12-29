@@ -76,7 +76,7 @@ core/designsystem/…/designsystem/
 
 ## Desktop and mobile
 
-Projects shipping both a desktop app and a mobile (Android/iOS) app separate them into two products under `desktop/` and `mobile/` while sharing `core/` modules at the root. Android and iOS share the `mobile/` product because both use `mvi-mobile`. Product-specific core modules (such as desktop window chrome) can be placed under `desktop/core/<name>` or `mobile/core/<name>`.
+Projects shipping both a desktop app and a mobile (Android/iOS) app separate them into two products under `desktop/` and `mobile/` while sharing `core/` modules at the root. Android and iOS share `mvi-mobile` under one `mobile/` product, and product-specific core modules (such as desktop window chrome) can be placed under `desktop/core/<name>` or `mobile/core/<name>`.
 
 Use `PulseModuleLayout.DesktopAndMobile` for this structure:
 
@@ -117,7 +117,7 @@ fun `follows the PulsePlatform conventions of each product`() {
 
 ## Other module names
 
-If your project uses different directory names, pass a custom `PulseModuleLayout`. Patterns match the end of each module's directory (above `src/`), with `*` matching a single directory segment. Layers are evaluated in declaration order.
+If your project uses different directory names, pass a custom `PulseModuleLayout`. Each pattern is evaluated in declaration order against the end of the module directory directly above `src/`, with `*` matching a single directory segment.
 
 ```kotlin
 val layout =
@@ -144,4 +144,4 @@ Konsist.scopeFromProduction().assertPulseModuleConventions(layout)
 
 ## Next steps
 
-- [Text](/guide/rules/text) — String resource and localization rules
+- [Text](/guide/rules/text): String resource and localization rules

@@ -71,13 +71,13 @@ fun `every ViewModel lives in a feature package`() {
 
 ## Limitations
 
-- **No Gradle plugin hook.** Konsist runs inside your test suite rather than as a linter plugin, so you invoke the assertions from a test class.
-- **Source-level inspection only.** Konsist reads Kotlin source files rather than compiled bytecode. A ViewModel inheriting from `PulseViewModel` indirectly through an external library's base class will not be matched.
-- **Import-based module dependencies.** Module checks determine dependencies from `import` statements, not Gradle build scripts. Declared but unused Gradle dependencies are not reported.
-- **Empty scopes pass.** If a project has no matching declarations yet, the assertions pass—so you can add the test before writing feature code.
+- Explicit invocation from test classes: Konsist runs as a unit test rather than an automatic linter plugin, so you invoke the assertions from your test suite.
+- Source-level inspection: Konsist parses Kotlin source files directly. A ViewModel inheriting from `PulseViewModel` indirectly through an external library's base class will not be matched.
+- Import-based module dependencies: Module checks read `import` statements in source files. Unused dependencies declared in Gradle build scripts are not reported.
+- Empty scopes pass: If a project has no matching declarations yet, the assertions pass—so you can add the test before writing feature code.
 
 ## Next steps
 
-- [UI structure](/guide/rules/ui) — Core UI and MVI rules
-- [Building with AI agents](/guide/ai-agents) — Running the rules in an AI-assisted workflow
-- [Rules API](/api/rules) — Complete reference of assertions and queries
+- [UI structure](/guide/rules/ui): Core UI and MVI rules
+- [Building with AI agents](/guide/ai-agents): Running the rules in an AI-assisted workflow
+- [Rules API](/api/rules): Complete reference of assertions and queries

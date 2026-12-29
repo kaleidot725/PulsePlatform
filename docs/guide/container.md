@@ -1,6 +1,6 @@
 # Host and Container
 
-*Desktop only.* A desktop window often displays multiple panes at once, each backed by its own `PulseViewModel`. `PulseContainer` coordinates those ViewModels by providing **broadcast**, **unicast handling**, and **view refresh**. The feature's Host composable creates the Container and wraps its contents in `PulseHost`.
+*Desktop only.* A desktop window often displays multiple panes at once, each backed by its own `PulseViewModel`. `PulseContainer` coordinates those ViewModels by providing broadcast, unicast handling, and view refresh. The feature's Host composable creates the Container and wraps its contents in `PulseHost`.
 
 ## Creating a Container
 
@@ -39,8 +39,8 @@ container.broadcast(AppBroadcast.UserLoggedOut)
 Call `refresh()` to force every `PulseContent` under `PulseHost` to reconstruct its Compose subtree:
 
 ::: tip What gets reset?
-- **Compose state** (such as `remember { }` inside composables) is **reset**.
-- **ViewModel state** (`PulseViewModel.state`) is **preserved**, and `onSetup()` does not re-run.
+- Compose state (such as `remember { }` inside composables) is reset.
+- ViewModel state (`PulseViewModel.state`) is preserved, and `onSetup()` does not re-run.
 :::
 
 ```kotlin

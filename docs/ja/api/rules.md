@@ -33,7 +33,7 @@ fun KoScope.assertStatesAreDataTypes()
 fun KoScope.assertMessagesAreSealedOrDataTypes()
 ```
 
-`PulseAction`、`PulseEvent`、`PulseBroadcast`、`PulseUnicast` の実装型が、`data class` / `data object` をケースに持つ `sealed class`（ネストした `sealed class` も再帰的に検査）、または単一の `data class` / `data object` であることを検証します。インターフェース（`sealed interface` 含む）は禁止です。
+`PulseAction`、`PulseEvent`、`PulseBroadcast`、`PulseUnicast` の実装型が `data class` / `data object` をケースに持つ `sealed class`（ネストした `sealed class` も再帰的に検査）、または単一の `data class` / `data object` であることを検証します。インターフェース（`sealed interface` 含む）は禁止です。
 
 ## assertStatesAndMessagesLiveInContracts
 
@@ -41,7 +41,7 @@ fun KoScope.assertMessagesAreSealedOrDataTypes()
 fun KoScope.assertStatesAndMessagesLiveInContracts()
 ```
 
-`PulseState` / `PulseAction` / `PulseEvent` / `PulseBroadcast` / `PulseUnicast` の直接の実装が、`PulseViewModel` または `PulseContainer` サブクラスと同じパッケージ内の `…Contracts.kt` ファイルに配置されていることを検証します。
+`PulseState` / `PulseAction` / `PulseEvent` / `PulseBroadcast` / `PulseUnicast` の直接の実装が `PulseViewModel` または `PulseContainer` サブクラスと同じパッケージ内の `…Contracts.kt` ファイルに配置されていることを検証します。
 
 ## assertViewModelsAndContainersAreNamedAfterTheirBase
 
@@ -186,7 +186,7 @@ Repository のすべての public プロパティに `Flow` または `StateFlow
 fun KoScope.assertRepositoriesReturnResultsFromOneShotCalls()
 ```
 
-値を返す Repository の public 関数が `Flow`、`StateFlow`、または `com.github.michaelbull.result.Result` を返すことを検証します。`Unit` を返す関数（戻り値型省略のブロック本体関数含む）はコマンドとして除外されます。戻り値型を省略した式本体関数はエラーになります。
+値を返す Repository の public 関数が `Flow`、`StateFlow`、または `com.github.michaelbull.result.Result` を返すことを検証します。`Unit` を返す関数（戻り値型省略のブロック本体関数含む）はコマンドとして除外され、戻り値型を省略した式本体関数はエラーになります。
 
 ## assertUseCasesLiveInTheUseCasePackage
 
@@ -251,9 +251,9 @@ data class PulseModuleLayout(
 }
 ```
 
-モジュールディレクトリ（`src/` の直上パス）とレイヤー・プロダクトの対応を定義します。各パターンはディレクトリパスの末尾にマッチし、`*` は 1 階層のディレクトリに一致します。レイヤーは宣言順に評価され、最初に一致したものが採用されます。末尾の `/api` や `/impl` は親 feature に統合されます。
+モジュールディレクトリ（`src/` の直上パス）とレイヤー・プロダクトの対応を定義します。各パターンはディレクトリパスの末尾に対して宣言順に評価され、`*` は 1 階層のディレクトリに一致し、最初に一致したレイヤーが採用されます。なお、末尾の `/api` や `/impl` は親 feature に統合される扱いです。
 
-`desktop` と `mobile` は、レイヤーに一致した部分の直上にあるプロダクトディレクトリを指定します（例: `desktop/feature/music` における `desktop`）。どちらにも一致しないモジュールは共有モジュールとして扱われます。`DesktopAndMobile` は `desktop = listOf("desktop")`、`mobile = listOf("mobile")` を設定したプリセットです。
+`desktop` と `mobile` はレイヤーに一致した部分の直上にあるプロダクトディレクトリを指定します（例: `desktop/feature/music` における `desktop`）。どちらにも一致しないモジュールは共有モジュールとして扱われます。`DesktopAndMobile` は `desktop = listOf("desktop")`、`mobile = listOf("mobile")` を設定したプリセットです。
 
 ## pulseModule
 
@@ -342,5 +342,5 @@ fun KoScope.assertComposablesTakeTextFromResources()
 
 ## 次のステップ
 
-- [ルールガイド](/ja/guide/rules/) — 導入手順と各ルールの背景
-- [マーカーインターフェース](/ja/api/interfaces) — ルールが検査対象とするマーカーインターフェース
+- [ルールガイド](/ja/guide/rules/): 導入手順と各ルールの背景
+- [マーカーインターフェース](/ja/api/interfaces): ルールが検査対象とするマーカーインターフェース

@@ -1,6 +1,6 @@
 # モバイルのクイックスタート
 
-このガイドでは、`mvi-mobile` を使って Android・iOS 向けのカウンター画面を作成し、アーキテクチャルールで検証する手順を説明します。Android と iOS ターゲットを持つ Compose Multiplatform プロジェクトを前提としています。
+このガイドでは `mvi-mobile` を使って Android・iOS 向けのカウンター画面を作成し、アーキテクチャルールで検証する手順を説明します。Android と iOS ターゲットを持つ Compose Multiplatform プロジェクトを前提としています。
 
 ## 1. アーティファクトを追加する
 
@@ -24,7 +24,7 @@ dependencies {
 
 ## 2. feature のディレクトリ構成を作る
 
-モバイルの feature は、ルートパッケージに 1 つの Screen と 1 つの ViewModel を置き、配下に `section/` と `component/` を設けます。
+モバイルの feature はルートパッケージに 1 つの Screen と 1 つの ViewModel を置き、配下に `section/` と `component/` を設けます。
 
 ```text
 counter/
@@ -130,6 +130,6 @@ class PulsePlatformConventionTest {
 
 ## 次のステップ
 
-- [Screen](/ja/guide/mobile) — Android / iOS でのライフサイクルと Navigation 3 連携
-- [UI の構成ルール](/ja/guide/rules/ui#モバイル) — モバイル向け UI ルールの詳細
-- [AI エージェントと作る](/ja/guide/ai-agents) — AI 開発フローへの組み込み方法
+- [Screen](/ja/guide/mobile): Android / iOS でのライフサイクルと Navigation 3 連携
+- [UI の構成ルール](/ja/guide/rules/ui#モバイル): モバイル向け UI ルールの詳細
+- [AI エージェントと作る](/ja/guide/ai-agents): AI 開発フローへの組み込み方法

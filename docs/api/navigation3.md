@@ -53,8 +53,8 @@ Creates or retrieves a `PulseViewModel` stored in the current `LocalViewModelSto
 
 #### Keying and scoping notes
 
-- **Keys are scoped per owner.** If you create multiple instances of the same ViewModel type under one owner, pass distinct `key` values.
-- **Instances remain until the owner is cleared.** Scope route-specific ViewModels to a Navigation 3 entry rather than the top-level window or activity.
+- Keys are scoped per owner: If you create multiple instances of the same ViewModel type under one owner, pass distinct `key` values.
+- Instances remain until the owner is cleared: Scope route-specific ViewModels to a Navigation 3 entry rather than the top-level window or activity.
 
 ::: tip
 In tests, provide a custom `ViewModelStoreOwner` via `CompositionLocalProvider(LocalViewModelStoreOwner provides owner)` to simulate composition restarts (keep the owner) or teardown (call `owner.viewModelStore.clear()`).

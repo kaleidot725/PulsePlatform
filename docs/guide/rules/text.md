@@ -21,4 +21,4 @@ internal val PulseAreaPosition.label: StringResource
 
 ## Next steps
 
-- [Rules](/guide/rules/) — Setting up and customizing the rule suite
+- [Rules](/guide/rules/): Setting up and customizing the rule suite

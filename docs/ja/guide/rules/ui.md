@@ -1,6 +1,6 @@
 # UI の構成
 
-UI の構成ルールは、feature 内のパッケージ分割と各層の責務を検証します。デスクトップでは `assertPulseMviConventions()`、モバイルでは `assertPulseMobileConventions()` を使用します。State・メッセージ・純粋な Composable・`@Preview` のルールは両プラットフォームで共通であり、feature のレイアウトのみが異なります。
+UI の構成ルールは feature 内のパッケージ分割と各層の責務を検証します。デスクトップでは `assertPulseMviConventions()`、モバイルでは `assertPulseMobileConventions()` を使用します。State・メッセージ・純粋な Composable・`@Preview` のルールは両プラットフォームで共通であり、違いは feature のレイアウトだけです。
 
 ## State とメッセージ
 
@@ -18,10 +18,10 @@ UI の構成ルールは、feature 内のパッケージ分割と各層の責務
 
 デスクトップの feature は次の 4 つの役割で構成します。
 
-- **Host（`…Host.kt`）** — feature ルートに Container と並べて配置。ViewModel と Container を生成し、`PulseHost` で囲んで Content を配置します。
-- **Content（`content/<name>/`）** — 1 つの `PulseViewModel` を `PulseContent` でバインドします。同じパッケージに ViewModel と Contracts を置きます。
-- **Section（`section/`）** — State の一部とコールバックを受け取って画面の領域を描画する純粋な Composable。
-- **Component（`component/`）** — 再利用可能な純粋な UI 部品（および feature 内の純粋なヘルパー）。
+- Host（`…Host.kt`）: feature ルートに Container と並べて配置します。ViewModel と Container を生成し、`PulseHost` で囲んで Content を配置します。
+- Content（`content/<name>/`）: 1 つの `PulseViewModel` を `PulseContent` でバインドします。同じパッケージに ViewModel と Contracts を置きます。
+- Section（`section/`）: State の一部とコールバックを受け取って画面の領域を描画する純粋な Composable です。
+- Component（`component/`）: 再利用可能な純粋な UI 部品や feature 内の純粋なヘルパーです。
 
 役割はパッケージ名で判定します。feature ルートは `content` パッケージの直上のパッケージであり、その配下に置けるサブパッケージは `content`・`section`・`component` のみです。戻り値を持つ Composable（`stringResource` ヘルパーなど）は View とみなされず、プレビューも不要です。
 
@@ -76,7 +76,7 @@ counter/
 
 ## Preview の命名
 
-`section` / `component` 配下の public Composable には、`<Name>_Preview` または `<Name>_Preview_<Condition>` という名前の `@Preview`（または `Preview` で始まるマルチプレビューアノテーション付き関数）が最低 1 つ必要です。
+`section` / `component` 配下の public Composable には `<Name>_Preview` または `<Name>_Preview_<Condition>` という名前の `@Preview`（または `Preview` で始まるマルチプレビューアノテーション付き関数）が最低 1 つ必要です。
 
 | Preview 関数名 | `PulseTextButton` に一致するか |
 |---|---|
@@ -87,5 +87,5 @@ counter/
 
 ## 次のステップ
 
-- [ドメインとデータ](/ja/guide/rules/domain) — Repository と UseCase のルール
-- [ルール API](/ja/api/rules) — 全アサーションとクエリのシグネチャ
+- [ドメインとデータ](/ja/guide/rules/domain): Repository と UseCase のルール
+- [ルール API](/ja/api/rules): 全アサーションとクエリのシグネチャ

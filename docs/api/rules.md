@@ -186,7 +186,7 @@ Requires every public property of a repository to be explicitly typed as `Flow` 
 fun KoScope.assertRepositoriesReturnResultsFromOneShotCalls()
 ```
 
-Requires every value-returning public function of a repository to return `Flow`, `StateFlow`, or `com.github.michaelbull.result.Result`. Functions returning `Unit` (or block-body functions with no return type) are treated as commands and skipped. Expression-body functions without an explicit return type fail.
+Requires every value-returning public function of a repository to return `Flow`, `StateFlow`, or `com.github.michaelbull.result.Result`. Functions returning `Unit` (or block-body functions with no return type) are skipped as commands, while expression-body functions without an explicit return type fail.
 
 ## assertUseCasesLiveInTheUseCasePackage
 
@@ -251,7 +251,7 @@ data class PulseModuleLayout(
 }
 ```
 
-Maps module directories (the path segment above `src/`) to architectural layers and products. Patterns match the end of the directory path, with `*` matching a single directory segment. Layers are evaluated in declaration order (first match wins). Trailing `/api` and `/impl` directories are grouped into the parent feature.
+Maps module directories (the path segment directly above `src/`) to architectural layers and products. Patterns are evaluated in declaration order against the end of the directory path, with `*` matching a single directory segment (first match wins). Trailing `/api` and `/impl` directories are grouped into the parent feature.
 
 `desktop` and `mobile` specify product directory prefixes directly above a matched layer (for example, `desktop` above `feature/music` in `desktop/feature/music`). Modules matching neither are treated as shared. `DesktopAndMobile` sets `desktop = listOf("desktop")` and `mobile = listOf("mobile")`.
 
@@ -342,5 +342,5 @@ All assertions extend `KoScope`, so you can control what gets scanned:
 
 ## Next steps
 
-- [Rules guide](/guide/rules/) — Setup instructions and design rationale
-- [Marker Interfaces](/api/interfaces) — Marker interfaces checked by the rules
+- [Rules guide](/guide/rules/): Setup instructions and design rationale
+- [Marker Interfaces](/api/interfaces): Marker interfaces checked by the rules

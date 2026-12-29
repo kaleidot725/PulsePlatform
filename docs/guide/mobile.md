@@ -74,7 +74,7 @@ fun CounterScreen(onBack: () -> Unit) {
 
 ## Next steps
 
-- [Mobile quick start](/guide/getting-started-mobile) — Build and test a counter screen
-- [UI structure rules](/guide/rules/ui#mobile) — Mobile feature layout rules
-- [Navigation 3](/guide/navigation3) — Back stack–scoped ViewModel lifetimes
-- [ViewModel](/guide/viewmodel) — Lifecycle hooks, state updates, and events
+- [Mobile quick start](/guide/getting-started-mobile): Build and test a counter screen
+- [UI structure rules](/guide/rules/ui#mobile): Mobile feature layout rules
+- [Navigation 3](/guide/navigation3): Back stack–scoped ViewModel lifetimes
+- [ViewModel](/guide/viewmodel): Lifecycle hooks, state updates, and events

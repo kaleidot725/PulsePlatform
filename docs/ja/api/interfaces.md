@@ -1,6 +1,6 @@
 # マーカーインターフェース
 
-PulsePlatform では、`PulseViewModel` や `PulseContainer` の型パラメータを制約し、アーキテクチャルールによる検査を可能にするため、メンバーを持たないマーカーインターフェースを定義しています。
+PulsePlatform では `PulseViewModel` や `PulseContainer` の型パラメータを制約し、アーキテクチャルールによる検査を可能にするため、メンバーを持たないマーカーインターフェースを定義しています。
 
 ## PulseState
 

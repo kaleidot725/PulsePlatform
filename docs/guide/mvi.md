@@ -1,6 +1,6 @@
 # MVI
 
-PulsePlatform implements the unidirectional MVI (Model-View-Intent) pattern on both desktop and mobile. On desktop, `PulseContainer` adds three multi-ViewModel coordination mechanisms: **Broadcast**, **Unicast**, and **View Refresh**.
+PulsePlatform implements the unidirectional MVI (Model-View-Intent) pattern on both desktop and mobile. On desktop, `PulseContainer` adds three multi-ViewModel coordination mechanisms: Broadcast, Unicast, and View Refresh.
 
 ## Data Flow
 

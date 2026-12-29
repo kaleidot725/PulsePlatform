@@ -30,4 +30,4 @@ Use cases are optional—a ViewModel can call a repository directly. Introduce a
 
 ## Next steps
 
-- [Modules and Koin](/guide/rules/modules) — Module boundaries, packages, and DI wiring
+- [Modules and Koin](/guide/rules/modules): Module boundaries, packages, and DI wiring

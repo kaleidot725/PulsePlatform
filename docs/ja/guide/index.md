@@ -1,15 +1,15 @@
 # PulsePlatform とは
 
-PulsePlatform は、Compose Multiplatform を使ってデスクトップ（JVM）およびモバイル（Android・iOS）アプリを開発するためのアーキテクチャルールセットと Kotlin MVI ライブラリです。人間と AI エージェントのどちらが実装しても、プロジェクトが大きくなってもコードの一貫性を保てるように設計されています。
+PulsePlatform は Compose Multiplatform を使ってデスクトップ（JVM）およびモバイル（Android・iOS）アプリを開発するためのアーキテクチャルールセットと Kotlin MVI ライブラリです。人間と AI エージェントのどちらが実装しても、プロジェクトが大きくなってもコードの一貫性を保てるように設計されています。
 
 PulsePlatform は次の 2 つの要素で構成されます。
 
-1. **アーキテクチャルール（`architecture`）** — ユニットテストとして実行する [Konsist](https://docs.konsist.lemonappdev.com/) アサーションです。規約違反があると対象ファイルと修正方法をエラーメッセージで出力します。
-2. **MVI・Navigation ライブラリ（`mvi-*` / `navigation-*`）** — ルールに沿った構造を自然に実装するための軽量なコンポーネント群（`PulseViewModel`、`PulseContainer`、`PulseContent`、`PulseHost`、Navigation 3 ヘルパー）です。
+1. アーキテクチャルール（`architecture`）: ユニットテストとして実行する [Konsist](https://docs.konsist.lemonappdev.com/) アサーションです。規約違反があると対象ファイルと修正方法をエラーメッセージで出力します。
+2. MVI・Navigation ライブラリ（`mvi-*` / `navigation-*`）: ルールに沿った構造を自然に実装するための軽量なコンポーネント群（`PulseViewModel`、`PulseContainer`、`PulseContent`、`PulseHost`、Navigation 3 ヘルパー）です。
 
 ## アイデアからアプリへ
 
-実装したい機能を AI エージェントに指示し、PulsePlatform のライブラリを使ってコードを生成させ、最後にアーキテクチャテストを実行します。ファイルの配置ミスやミュータブルな状態、ハードコードされた文言などがあればテストが失敗し、修正すべき箇所が明示されます。レビュー時にはすでに規約に沿ったコードになっているため、規模が大きくなっても設計が崩れません。
+実装したい機能を AI エージェントに指示し、PulsePlatform のライブラリを使ってコードを生成させ、最後にアーキテクチャテストを実行します。ファイルの配置ミスやミュータブルな状態、ハードコードされた文言などがあればテストが失敗し、修正すべき箇所が明示されます。そのためレビュー時には規約に沿ったコードが揃い、規模が大きくなっても構造を保ちやすい状態です。
 
 具体的な導入手順は [AI エージェントと作る](/ja/guide/ai-agents) を参照してください。
 
@@ -17,9 +17,9 @@ PulsePlatform は次の 2 つの要素で構成されます。
 
 AI エージェントはコンパイルが通り動作する画面を素早く書けますが、構造面では徐々にばらつきが生じます。たとえば再利用コンポーネントの中で直接 ViewModel を参照したり、State の外に `var` プロパティを持ったり、domain 層に画面表示用の文字列を埋め込んだりします。
 
-プロンプトやドキュメントに書いた規約は見落とされがちですが、失敗するユニットテストであれば必ず検出されます。PulsePlatform のルールは違反ファイル名と修正方針を返すため、AI エージェントはコンパイルエラーと同じループで修正できます。
+プロンプトやドキュメントに書いた規約は守られないことがありますが、ユニットテストにしておけば違反があるとテストが失敗します。PulsePlatform のルールは違反ファイル名と修正方針を返すため、AI エージェントはコンパイルエラーと同じループで修正できます。
 
-ライブラリ側も、1 つの ViewModel につき 1 箇所でバインドする `PulseContent` や不変 State 更新など、ルールに沿った書き方がもっともシンプルになるよう設計されています。
+ライブラリ側も 1 つの ViewModel につき 1 箇所でバインドする `PulseContent` や不変 State 更新など、ルールに沿った書き方がもっともシンプルになるよう設計されています。
 
 ## ルールが検証する範囲
 
@@ -32,12 +32,12 @@ AI エージェントはコンパイルが通り動作する画面を素早く�
 
 ## デスクトップとモバイル
 
-デスクトップのウィンドウとスマートフォンの画面では操作体系が異なります。PulsePlatform では両者を別々の UI プロダクトとして扱い、画面ではなく `core` モジュール（`domain`、`data`、`designsystem`、`ui`）を共有します。両プラットフォームを 1 リポジトリで開発する場合は `desktop/` と `mobile/` にディレクトリを分けます（詳しくは [デスクトップとモバイル](/ja/guide/rules/modules#デスクトップとモバイル) を参照）。
+デスクトップのウィンドウとスマートフォンの画面では操作体系が異なります。PulsePlatform では両者を別々の UI プロダクトとして扱い、画面は共有せず `core` モジュール（`domain`、`data`、`designsystem`、`ui`）だけを共有します。両プラットフォームを 1 リポジトリで開発する場合は `desktop/` と `mobile/` にディレクトリを分けます（詳しくは [デスクトップとモバイル](/ja/guide/rules/modules#デスクトップとモバイル) を参照）。
 
 MVI のコア（`PulseViewModel` と `PulseContent`）は共通ですが、1 画面あたりの ViewModel の扱い方が異なります。
 
-- **デスクトップ（`mvi-desktop`）** — サイドバー・エディタ・インスペクタなど複数ペインを同時表示できます。各ペインが独自の `PulseViewModel` を持つ **Content** となり、**Host** がそれらを配置し、`PulseContainer` が Broadcast・Unicast・Refresh で連携させます。
-- **モバイル（`mvi-mobile`）** — 1 度に 1 画面を表示するため、1 つの **Screen** が 1 つの `PulseViewModel` をバインドします。`PulseContainer` はありません。
+- デスクトップ（`mvi-desktop`）: サイドバー・エディタ・インスペクタなど複数ペインを同時表示できます。各ペインが独自の `PulseViewModel` を持つ Content となり、Host がそれらを配置し、`PulseContainer` が Broadcast・Unicast・Refresh で連携させます。
+- モバイル（`mvi-mobile`）: 1 度に 1 画面を表示するため、1 つの Screen が 1 つの `PulseViewModel` をバインドします。`PulseContainer` はありません。
 
 | | デスクトップ | モバイル |
 |---|---|---|
@@ -126,7 +126,7 @@ dependencies {
 
 ## 次のステップ
 
-- [デスクトップのクイックスタート](/ja/guide/getting-started) — Host・Content・Container を使ったカウンターアプリを作成
-- [モバイルのクイックスタート](/ja/guide/getting-started-mobile) — Android / iOS 向けのカウンター画面を作成
-- [AI エージェントと作る](/ja/guide/ai-agents) — AI 開発フローにアーキテクチャテストを組み込む
-- [ルール](/ja/guide/rules/) — 各ルールセットの詳細を確認
+- [デスクトップのクイックスタート](/ja/guide/getting-started): Host・Content・Container を使ったカウンターアプリを作成
+- [モバイルのクイックスタート](/ja/guide/getting-started-mobile): Android / iOS 向けのカウンター画面を作成
+- [AI エージェントと作る](/ja/guide/ai-agents): AI 開発フローにアーキテクチャテストを組み込む
+- [ルール](/ja/guide/rules/): 各ルールセットの詳細を確認

@@ -1,6 +1,27 @@
+:root {
+  --vp-c-brand-1: #5b5ce6;
+  --vp-c-brand-2: #6366f1;
+  --vp-c-brand-3: #4f46e5;
+  --vp-c-brand-soft: rgba(99, 102, 241, 0.14);
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #4f46e5 15%, #9333ea 85%);
+}
+
+.dark {
+  --vp-c-brand-1: #818cf8;
+  --vp-c-brand-2: #a78bfa;
+  --vp-c-brand-3: #6366f1;
+  --vp-c-brand-soft: rgba(129, 140, 248, 0.16);
+
+  --vp-home-hero-name-background: linear-gradient(120deg, #818cf8 15%, #c084fc 85%);
+}
+
+/* Hero background: layered pulse graphic with high-contrast scrim behind text */
 .VPHomeHero {
   position: relative;
   overflow: hidden;
+  border-bottom: 1px solid var(--vp-c-divider);
 }
 
 .VPHomeHero::before {
@@ -9,34 +30,85 @@
   z-index: 0;
   content: '';
   pointer-events: none;
-  background-color: var(--vp-c-brand-1);
-  opacity: 0.08;
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 80'%3E%3Cpath d='M0 40H72L84 40L96 12L108 68L120 40H240' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 80'%3E%3Cpath d='M0 40H72L84 40L96 12L108 68L120 40H240' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E");
-  -webkit-mask-size: 240px 80px;
-  mask-size: 240px 80px;
-  -webkit-mask-repeat: repeat;
-  mask-repeat: repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
+  background-image: url('./hero-bg.svg');
+  background-size: cover;
+  background-position: right center;
+  background-repeat: no-repeat;
+  opacity: 0.92;
 }
 
+/* Readability scrim: keeps hero typography crisp while letting the pulse graphic shine on the right */
 .VPHomeHero::after {
   position: absolute;
   inset: 0;
   z-index: 0;
   content: '';
   pointer-events: none;
-  background: linear-gradient(180deg, transparent 55%, var(--vp-c-bg) 100%);
+  background:
+    linear-gradient(
+      90deg,
+      var(--vp-c-bg) 0%,
+      color-mix(in srgb, var(--vp-c-bg) 90%, transparent) 42%,
+      color-mix(in srgb, var(--vp-c-bg) 35%, transparent) 72%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--vp-c-bg) 25%, transparent) 0%,
+      transparent 28%,
+      transparent 74%,
+      var(--vp-c-bg) 100%
+    );
 }
 
 .dark .VPHomeHero::before {
-  opacity: 0.14;
+  opacity: 1;
+}
+
+.dark .VPHomeHero::after {
+  background:
+    linear-gradient(
+      90deg,
+      var(--vp-c-bg) 0%,
+      color-mix(in srgb, var(--vp-c-bg) 88%, transparent) 40%,
+      color-mix(in srgb, var(--vp-c-bg) 30%, transparent) 72%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--vp-c-bg) 30%, transparent) 0%,
+      transparent 25%,
+      transparent 76%,
+      var(--vp-c-bg) 100%
+    );
 }
 
 .VPHomeHero > .container {
   position: relative;
   z-index: 1;
+}
+
+.VPHomeHero .tagline {
+  color: var(--vp-c-text-1);
+  opacity: 0.86;
+}
+
+@media (max-width: 959px) {
+  .VPHomeHero::before {
+    background-position: center bottom;
+    opacity: 0.72;
+  }
+
+  .VPHomeHero::after {
+    background:
+      radial-gradient(
+        ellipse 95% 75% at 50% 35%,
+        color-mix(in srgb, var(--vp-c-bg) 88%, transparent) 0%,
+        color-mix(in srgb, var(--vp-c-bg) 55%, transparent) 65%,
+        transparent 100%
+      ),
+      linear-gradient(180deg, transparent 72%, var(--vp-c-bg) 100%);
+  }
 }
 
 /* Mermaid diagrams: take colours from the theme so light and dark both read */

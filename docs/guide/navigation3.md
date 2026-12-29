@@ -18,8 +18,8 @@ For full setup examples, see [Desktop quick start, step 5](/guide/getting-starte
 
 `rememberPulseViewModel` reads `LocalViewModelStoreOwner.current` and stores the instance in that owner's `ViewModelStore`. Where you call it determines the ViewModel's lifetime:
 
-- **Directly under `Window` or an `Activity`** — Scoped to the window or activity.
-- **Inside a `NavDisplay` destination** (with `rememberPulseNavEntryDecorators()`) — Scoped to that back stack entry.
+- Directly under `Window` or an `Activity`: Scoped to the window or activity.
+- Inside a `NavDisplay` destination (with `rememberPulseNavEntryDecorators()`): Scoped to that back stack entry.
 
 Always create route-scoped ViewModels inside the `entry` block rather than above `NavDisplay`; creating them above `NavDisplay` scopes them to the host window or activity instead.
 
@@ -74,6 +74,6 @@ If you hold a ViewModel without any `ViewModelStore`, see [Driving the lifecycle
 
 ## Next Steps
 
-- [Desktop quick start](/guide/getting-started#_5-scope-the-viewmodel-to-a-navigation-3-destination) — Step-by-step Navigation 3 setup
-- [Navigation 3 API](/api/navigation3) — Full signatures and owner resolution details
-- [ViewModel](/guide/viewmodel) — Lifecycle hooks and state management
+- [Desktop quick start](/guide/getting-started#_5-scope-the-viewmodel-to-a-navigation-3-destination): Step-by-step Navigation 3 setup
+- [Navigation 3 API](/api/navigation3): Full signatures and owner resolution details
+- [ViewModel](/guide/viewmodel): Lifecycle hooks and state management

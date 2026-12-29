@@ -1,6 +1,6 @@
 # Host と Container
 
-*デスクトップ専用。* デスクトップのウィンドウでは複数ペインを同時表示することが多く、それぞれが独自の `PulseViewModel` を持ちます。`PulseContainer` はそれらを束ね、**Broadcast**・**Unicast 処理**・**View Refresh** の 3 つの連携機能を提供します。feature の Host Composable が Container を生成し、配下を `PulseHost` で囲みます。
+*デスクトップ専用。* デスクトップのウィンドウでは複数ペインを同時表示することが多く、それぞれが独自の `PulseViewModel` を持ちます。`PulseContainer` はそれらを束ね、Broadcast・Unicast 処理・View Refresh の 3 つの連携機能を提供する基底クラスです。feature の Host Composable が Container を生成し、配下を `PulseHost` で囲みます。
 
 ## Container の作成
 
@@ -39,8 +39,8 @@ container.broadcast(AppBroadcast.UserLoggedOut)
 `refresh()` を呼ぶと、`PulseHost` 配下のすべての `PulseContent` ツリーが再生成されます。
 
 ::: tip リセットされるもの・維持されるもの
-- **Compose の状態**（Composable 内の `remember { }` など）は **リセット** されます。
-- **ViewModel の状態**（`PulseViewModel.state`）は **維持** され、`onSetup()` も再実行されません。
+- Compose の状態（Composable 内の `remember { }` など）はリセットされます。
+- ViewModel の状態（`PulseViewModel.state`）は維持され、`onSetup()` も再実行されません。
 :::
 
 ```kotlin

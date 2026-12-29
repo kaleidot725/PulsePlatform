@@ -74,7 +74,7 @@ fun CounterScreen(onBack: () -> Unit) {
 
 ## 次のステップ
 
-- [モバイルのクイックスタート](/ja/guide/getting-started-mobile) — カウンター画面の作成とルール検証
-- [UI の構成ルール](/ja/guide/rules/ui#モバイル) — モバイル feature の規約一覧
-- [Navigation 3](/ja/guide/navigation3) — バックスタックエントリ単位のスコープ管理
-- [ViewModel](/ja/guide/viewmodel) — ライフサイクルフックと状態更新
+- [モバイルのクイックスタート](/ja/guide/getting-started-mobile): カウンター画面の作成とルール検証
+- [UI の構成ルール](/ja/guide/rules/ui#モバイル): モバイル feature の規約一覧
+- [Navigation 3](/ja/guide/navigation3): バックスタックエントリ単位のスコープ管理
+- [ViewModel](/ja/guide/viewmodel): ライフサイクルフックと状態更新

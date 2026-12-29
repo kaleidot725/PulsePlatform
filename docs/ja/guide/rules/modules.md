@@ -1,6 +1,6 @@
 # モジュールと Koin
 
-モジュールと Koin のルールは、Clean Architecture に沿ったモジュール間依存、レイヤー内パッケージ構成、Desktop / Mobile のプロダクト分離、および Koin モジュール配置の一元化を検証します。依存関係は各ファイルの `import` 文から解析され、デスクトップ・モバイルの両方で利用できます。
+モジュールと Koin のルールは Clean Architecture に沿ったモジュール間依存、レイヤー内パッケージ構成、Desktop / Mobile のプロダクト分離、および Koin モジュール配置の一元化を検証します。依存関係は各ファイルの `import` 文から解析され、デスクトップ・モバイルの両方で利用できます。
 
 ## レイヤー構成
 
@@ -76,7 +76,7 @@ core/designsystem/…/designsystem/
 
 ## デスクトップとモバイル
 
-デスクトップアプリとモバイル（Android・iOS）アプリを 1 つのリポジトリで開発する場合、それぞれを `desktop/` と `mobile/` の 2 プロダクトに分離し、ルートの `core/` を共有します。Android と iOS は同じ `mvi-mobile` を利用するため 1 つの `mobile/` プロダクトとして扱います。片方のプロダクト専用の core モジュールは `desktop/core/<name>` や `mobile/core/<name>` に配置できます。
+デスクトップアプリとモバイル（Android・iOS）アプリを 1 つのリポジトリで開発する場合、それぞれを `desktop/` と `mobile/` の 2 プロダクトに分離し、ルートの `core/` を共有します。Android と iOS は共通の `mvi-mobile` を利用するため 1 つの `mobile/` プロダクトにまとめ、片方のプロダクト専用の core モジュールは `desktop/core/<name>` や `mobile/core/<name>` に配置できます。
 
 この構成には `PulseModuleLayout.DesktopAndMobile` を使用します。
 
@@ -117,7 +117,7 @@ fun `follows the PulsePlatform conventions of each product`() {
 
 ## カスタムモジュール名
 
-プロジェクト独自のディレクトリ構成を使う場合は、カスタムの `PulseModuleLayout` を渡します。各パターンは `src/` より上のモジュールディレクトリ末尾にマッチし、`*` は 1 階層のディレクトリに一致します。レイヤーは宣言順に評価されます。
+プロジェクト独自のディレクトリ構成を使う場合は、カスタムの `PulseModuleLayout` を渡します。各パターンは `src/` の直上にあるモジュールディレクトリ末尾に対して宣言順に評価され、`*` は 1 階層のディレクトリに一致します。
 
 ```kotlin
 val layout =
@@ -136,7 +136,7 @@ Konsist.scopeFromProduction().assertPulseModuleConventions(layout)
 
 ## Koin
 
-`assertPulseKoinConventions(layout)` は、DI モジュール定義を `app` レイヤーに集約します。Koin を使っていないプロジェクトではそのままパスします。
+`assertPulseKoinConventions(layout)` は DI モジュール定義を `app` レイヤーに集約します。Koin を使っていないプロジェクトではそのままパスします。
 
 | チェック | ルール | 理由 |
 |---|---|---|
@@ -144,4 +144,4 @@ Konsist.scopeFromProduction().assertPulseModuleConventions(layout)
 
 ## 次のステップ
 
-- [文言](/ja/guide/rules/text) — 文字列リソースと多言語対応のルール
+- [文言](/ja/guide/rules/text): 文字列リソースと多言語対応のルール

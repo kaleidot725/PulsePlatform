@@ -2,7 +2,7 @@
 
 PulsePlatform は Navigation 3 向けのオプションアーティファクトとして、デスクトップ用の `navigation-desktop` と Android・iOS 用の `navigation-mobile` を提供しています。どちらも `jp.kaleidot725.pulse.navigation` パッケージに属し、`rememberPulseContainer` がデスクトップ専用である点以外は共通の API です。
 
-`PulseViewModel` は `androidx.lifecycle.ViewModel` のサブクラスであるため、生存期間は保持先の `ViewModelStore` によって決まります。本アーティファクトは、バックスタックエントリごとに `ViewModelStoreOwner` を割り当てるデコレータと、そこに ViewModel / Container を保持するヘルパーを提供します。
+`PulseViewModel` は `androidx.lifecycle.ViewModel` のサブクラスであるため、生存期間は保持先の `ViewModelStore` によって決まります。本アーティファクトはバックスタックエントリごとに `ViewModelStoreOwner` を割り当てるデコレータと、そこに ViewModel / Container を保持するヘルパーを提供します。
 
 具体的なコード例は [デスクトップのクイックスタート 手順 5](/ja/guide/getting-started#_5-viewmodel-を-navigation-3-のルートにスコープする) および [Screen](/ja/guide/mobile#navigation-3-との連携) を参照してください。
 
@@ -18,8 +18,8 @@ PulsePlatform は Navigation 3 向けのオプションアーティファクト�
 
 `rememberPulseViewModel` は `LocalViewModelStoreOwner.current` を参照し、その `ViewModelStore` にインスタンスを保存します。呼び出し位置によって生存期間が変わります。
 
-- **`Window` または `Activity` の直下** — ウィンドウ・Activity と同じ期間生存します。
-- **`NavDisplay` の `entry` ブロック内**（`rememberPulseNavEntryDecorators()` 指定時） — そのバックスタックエントリと同じ期間生存します。
+- `Window` または `Activity` の直下: ウィンドウ・Activity と同じ期間生存します。
+- `NavDisplay` の `entry` ブロック内（`rememberPulseNavEntryDecorators()` 指定時）: そのバックスタックエントリと同じ期間生存します。
 
 ルート固有の ViewModel は必ず `entry` ブロック内で生成してください。`NavDisplay` より外側で生成するとウィンドウや Activity のストアに保持され、ルートを閉じても破棄されません。
 
@@ -43,7 +43,7 @@ flowchart TB
 
 ## 2 つのデコレータをまとめて返す理由
 
-`NavDisplay` のデフォルトの `entryDecorators` には、`rememberSaveable` の状態を保持するための `rememberSaveableStateHolderNavEntryDecorator()` のみが設定されています。`rememberViewModelStoreNavEntryDecorator()` だけを渡すとデフォルトが上書きされ、`rememberSaveable` の状態が失われてしまいます。
+`NavDisplay` のデフォルトの `entryDecorators` には `rememberSaveable` の状態を保持するための `rememberSaveableStateHolderNavEntryDecorator()` のみが設定されています。`rememberViewModelStoreNavEntryDecorator()` だけを渡すとデフォルトが上書きされ、`rememberSaveable` の状態が失われてしまいます。
 
 `rememberPulseNavEntryDecorators()` は両方のデコレータを適切な順序で返すため、状態保存と ViewModel スコープを安全に併用できます。
 
@@ -74,6 +74,6 @@ val right = rememberPulseViewModel(key = "right") { CounterViewModel(rightReposi
 
 ## 次のステップ
 
-- [デスクトップのクイックスタート](/ja/guide/getting-started#_5-viewmodel-を-navigation-3-のルートにスコープする) — 実装手順
-- [Navigation 3 API](/ja/api/navigation3) — シグネチャとオーナー解決の詳細
-- [ViewModel](/ja/guide/viewmodel) — ライフサイクルフックと状態管理
+- [デスクトップのクイックスタート](/ja/guide/getting-started#_5-viewmodel-を-navigation-3-のルートにスコープする): 実装手順
+- [Navigation 3 API](/ja/api/navigation3): シグネチャとオーナー解決の詳細
+- [ViewModel](/ja/guide/viewmodel): ライフサイクルフックと状態管理

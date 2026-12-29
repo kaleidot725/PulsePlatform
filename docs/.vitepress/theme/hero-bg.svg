@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 640" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <!-- Ambient aurora glows -->
+    <radialGradient id="orb-indigo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.32"/>
+      <stop offset="55%" stop-color="#6366f1" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb-purple" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#a855f7" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#a855f7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb-cyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#38bdf8" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Pulse wave gradients -->
+    <linearGradient id="pulse-main" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0"/>
+      <stop offset="22%" stop-color="#6366f1" stop-opacity="0.35"/>
+      <stop offset="55%" stop-color="#8b5cf6" stop-opacity="0.85"/>
+      <stop offset="80%" stop-color="#a855f7" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.25"/>
+    </linearGradient>
+    <linearGradient id="pulse-secondary" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/>
+      <stop offset="30%" stop-color="#6366f1" stop-opacity="0.22"/>
+      <stop offset="68%" stop-color="#a855f7" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="pulse-fill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Subtle architectural grid pattern -->
+    <pattern id="arch-grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#8b5cf6" stroke-width="1" stroke-opacity="0.14"/>
+      <circle cx="0" cy="0" r="1.5" fill="#6366f1" fill-opacity="0.28"/>
+    </pattern>
+
+    <!-- Fade mask so grid is strongest on the right and fades smoothly on the left/edges -->
+    <radialGradient id="grid-fade" cx="76%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="grid-mask">
+      <rect width="1440" height="640" fill="url(#grid-fade)"/>
+    </mask>
+
+    <!-- Soft glow filter for main pulse line -->
+    <filter id="pulse-glow" x="-10%" y="-40%" width="120%" height="180%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Architectural grid -->
+  <rect width="1440" height="640" fill="url(#arch-grid)" mask="url(#grid-mask)"/>
+
+  <!-- Ambient aurora orbs -->
+  <circle cx="1120" cy="170" r="340" fill="url(#orb-indigo)"/>
+  <circle cx="1260" cy="400" r="300" fill="url(#orb-purple)"/>
+  <circle cx="860" cy="110" r="240" fill="url(#orb-cyan)"/>
+
+  <!-- Background decorative pulse wave (upper) -->
+  <path
+    d="M 0 210 H 620 L 665 210 L 700 148 L 732 252 L 766 192 L 792 210 H 1110 L 1140 176 L 1168 236 L 1192 210 H 1440"
+    fill="none"
+    stroke="url(#pulse-secondary)"
+    stroke-width="1.75"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Soft area fill under the main pulse wave -->
+  <path
+    d="M 0 360 H 780 L 828 360 L 872 195 L 916 455 L 962 290 L 998 360 H 1220 L 1252 316 L 1280 392 L 1306 360 H 1440 L 1440 640 L 0 640 Z"
+    fill="url(#pulse-fill)"
+  />
+
+  <!-- Main hero pulse wave with glow -->
+  <path
+    d="M 0 360 H 780 L 828 360 L 872 195 L 916 455 L 962 290 L 998 360 H 1220 L 1252 316 L 1280 392 L 1306 360 H 1440"
+    fill="none"
+    stroke="url(#pulse-main)"
+    stroke-width="3"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    filter="url(#pulse-glow)"
+  />
+
+  <!-- Lower subtle pulse wave -->
+  <path
+    d="M 0 470 H 890 L 932 470 L 960 426 L 988 504 L 1014 470 H 1440"
+    fill="none"
+    stroke="url(#pulse-secondary)"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    opacity="0.7"
+  />
+
+  <!-- Signal nodes along the main pulse -->
+  <g>
+    <circle cx="872" cy="195" r="14" fill="#8b5cf6" fill-opacity="0.18"/>
+    <circle cx="872" cy="195" r="5" fill="#a855f7"/>
+    <circle cx="916" cy="455" r="11" fill="#6366f1" fill-opacity="0.16"/>
+    <circle cx="916" cy="455" r="4" fill="#6366f1"/>
+    <circle cx="1252" cy="316" r="10" fill="#38bdf8" fill-opacity="0.20"/>
+    <circle cx="1252" cy="316" r="3.5" fill="#38bdf8"/>
+  </g>
+</svg>

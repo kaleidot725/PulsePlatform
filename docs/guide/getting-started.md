@@ -247,8 +247,8 @@ Clone the repository and run:
 
 ## Next Steps
 
-- [UI structure rules](/guide/rules/ui) — Detailed breakdown of UI convention checks
-- [MVI](/guide/mvi) — Unidirectional data flow, Broadcast, Unicast, and Refresh
-- [ViewModel](/guide/viewmodel) — Lifecycle hooks, state updates, and manual teardown
-- [Host and Container](/guide/container) — Coordinating multiple ViewModels
-- [Navigation 3](/guide/navigation3) — Back stack–scoped ViewModel lifecycles
+- [UI structure rules](/guide/rules/ui): Detailed breakdown of UI convention checks
+- [MVI](/guide/mvi): Unidirectional data flow, Broadcast, Unicast, and Refresh
+- [ViewModel](/guide/viewmodel): Lifecycle hooks, state updates, and manual teardown
+- [Host and Container](/guide/container): Coordinating multiple ViewModels
+- [Navigation 3](/guide/navigation3): Back stack–scoped ViewModel lifecycles

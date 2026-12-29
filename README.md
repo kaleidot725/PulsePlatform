@@ -11,8 +11,8 @@
 
 PulsePlatform is an executable architecture rule set and Kotlin MVI library for building desktop (JVM) and mobile (Android and iOS) apps with Compose Multiplatform.
 
-- **Architecture rules (`architecture`)** — [Konsist](https://docs.konsist.lemonappdev.com/) assertions that run in your unit tests to validate feature structure, state/message types, repository APIs, Clean Architecture module dependencies, Koin wiring, and string resources. Every violation fails with the exact file and fix instructions, allowing both developers and AI agents to resolve issues like compiler errors.
-- **MVI & Navigation libraries (`mvi-*`, `navigation-*`)** — Lightweight MVI building blocks (`PulseViewModel`, `PulseContainer`, `PulseContent`, `PulseHost`) and optional Navigation 3 helpers designed around those conventions.
+- Architecture rules (`architecture`): [Konsist](https://docs.konsist.lemonappdev.com/) assertions that run in your unit tests to validate feature structure, state/message types, repository APIs, Clean Architecture module dependencies, Koin wiring, and string resources. Every violation fails with the exact file and fix instructions, allowing both developers and AI agents to resolve issues like compiler errors.
+- MVI & Navigation libraries (`mvi-*`, `navigation-*`): Lightweight MVI building blocks (`PulseViewModel`, `PulseContainer`, `PulseContent`, `PulseHost`) and optional Navigation 3 helpers designed around those conventions.
 
 Read [What is PulsePlatform?](https://kaleidot725.github.io/PulsePlatform/guide/) for a full overview.
 
@@ -22,9 +22,9 @@ Read [What is PulsePlatform?](https://kaleidot725.github.io/PulsePlatform/guide/
 
 PulsePlatform treats desktop and mobile as separate UI products that share `core` modules (`domain`, `data`, `designsystem`, `ui`):
 
-- **Desktop (`mvi-desktop`)** — Multi-pane windows composed of a **Host**, **Contents** (each bound to its own `PulseViewModel`), and a `PulseContainer` for Broadcast, Unicast, and Refresh.
-- **Mobile (`mvi-mobile`)** — Single-screen navigation with one **Screen** bound to one `PulseViewModel` per feature.
-- **Shared UI model** — Pure, previewable **Sections** and **Components** that take only plain data and callbacks.
+- Desktop (`mvi-desktop`): Multi-pane windows composed of a Host, Contents (each bound to its own `PulseViewModel`), and a `PulseContainer` for Broadcast, Unicast, and Refresh.
+- Mobile (`mvi-mobile`): Single-screen navigation with one Screen bound to one `PulseViewModel` per feature.
+- Shared UI model: Pure, previewable Sections and Components that take only plain data and callbacks.
 
 | Artifact | Purpose | Platforms |
 |---|---|---|
