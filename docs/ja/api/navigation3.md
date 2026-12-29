@@ -53,8 +53,8 @@ inline fun <reified VM : PulseViewModel<*, *, *>> rememberPulseViewModel(
 
 #### キーとスコープに関する注意点
 
-- **キーはオーナー単位で一意です。** 同一オーナー配下で同じ型の ViewModel を複数使う場合は明示的に異なる `key` を指定してください。
-- **オーナーがクリアされるまでインスタンスは解放されません。** 画面固有の ViewModel はトップレベルの Window / Activity ではなく、Navigation 3 のエントリ内にスコープしてください。
+- キーはオーナー単位で一意です。同一オーナー配下で同じ型の ViewModel を複数使う場合は明示的に異なる `key` を指定してください。
+- オーナーがクリアされるまでインスタンスは解放されません。画面固有の ViewModel はトップレベルの Window / Activity ではなく Navigation 3 のエントリ内にスコープしてください。
 
 ::: tip
 テストでは `CompositionLocalProvider(LocalViewModelStoreOwner provides owner)` で独自のオーナーを渡すことで、再コンポジションの再現（オーナー維持）や画面破棄の再現（`owner.viewModelStore.clear()`）を行えます。

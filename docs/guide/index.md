@@ -4,8 +4,8 @@ PulsePlatform is an architecture rule set and Kotlin MVI library for building de
 
 It consists of two parts:
 
-1. **Architecture rules (`architecture`)** — [Konsist](https://docs.konsist.lemonappdev.com/) assertions that run in your unit test suite and fail with actionable error messages when code drifts from the conventions.
-2. **MVI & Navigation libraries (`mvi-*`, `navigation-*`)** — Lightweight building blocks (`PulseViewModel`, `PulseContainer`, `PulseContent`, `PulseHost`, and Navigation 3 helpers) tailored to those conventions.
+1. Architecture rules (`architecture`): [Konsist](https://docs.konsist.lemonappdev.com/) assertions that run in your unit test suite and report the offending file and fix instructions on violations.
+2. MVI & Navigation libraries (`mvi-*`, `navigation-*`): Lightweight building blocks (`PulseViewModel`, `PulseContainer`, `PulseContent`, `PulseHost`, and Navigation 3 helpers) designed to match those conventions.
 
 ## From an idea to an app
 
@@ -17,7 +17,7 @@ See [Building with AI agents](/guide/ai-agents) for a step-by-step setup.
 
 AI agents can quickly produce UI code that compiles and runs, but they tend to drift on architecture over time—binding a ViewModel directly inside a reusable component, storing mutable `var` fields outside UI state, or hardcoding display strings in the domain layer.
 
-Guidelines written only in prompts or style docs are easily overlooked. Turning those guidelines into unit tests makes them enforceable: every violation fails the build, names the offending file, and explains how to fix it.
+Guidelines written only in prompts or docs can be missed, whereas unit tests fail whenever a violation occurs. Because each PulsePlatform rule names the offending file and fix instructions, AI agents can fix violations in the same loop as compiler errors.
 
 The library complements the rules by making the compliant structure the path of least resistance: one binding point per ViewModel (`PulseContent`), immutable state updates, and pure, previewable composables.
 
@@ -32,12 +32,12 @@ The library complements the rules by making the compliant structure the path of 
 
 ## Desktop and mobile
 
-Desktop windows and mobile screens have different interaction patterns. PulsePlatform treats them as separate UI products that share `core` modules (`domain`, `data`, `designsystem`, `ui`) rather than sharing screens. Multi-product projects organize them under `desktop/` and `mobile/` (see [Desktop and mobile](/guide/rules/modules#desktop-and-mobile)).
+Desktop windows and mobile screens have different interaction patterns. PulsePlatform treats them as separate UI products that share only `core` modules (`domain`, `data`, `designsystem`, `ui`), not screens. Multi-product projects organize them under `desktop/` and `mobile/` (see [Desktop and mobile](/guide/rules/modules#desktop-and-mobile)).
 
 Both platforms share the same MVI core (`PulseViewModel` and `PulseContent`), differing only in how ViewModels are composed:
 
-- **Desktop (`mvi-desktop`)** — A window can display multiple panes (sidebar, editor, inspector) at once. Each pane is a **content** with its own `PulseViewModel`. A **host** arranges those contents, and a `PulseContainer` coordinates them via Broadcast, Unicast, and Refresh.
-- **Mobile (`mvi-mobile`)** — A phone displays one screen at a time. Each feature is a single **screen** bound to a single `PulseViewModel`, with no `PulseContainer`.
+- Desktop (`mvi-desktop`): A window can display multiple panes (sidebar, editor, inspector) at once. Each pane is a Content with its own `PulseViewModel`, a Host arranges those contents, and a `PulseContainer` coordinates them via Broadcast, Unicast, and Refresh.
+- Mobile (`mvi-mobile`): A phone displays one screen at a time. Each feature is a single Screen bound to a single `PulseViewModel`, with no `PulseContainer`.
 
 | | Desktop | Mobile |
 |---|---|---|
@@ -126,7 +126,7 @@ dependencies {
 
 ## Next steps
 
-- [Desktop quick start](/guide/getting-started) — Build a Compose Desktop counter window with Host, Content, and Container
-- [Mobile quick start](/guide/getting-started-mobile) — Build a counter screen for Android and iOS
-- [Building with AI agents](/guide/ai-agents) — Wire the architecture rules into an AI-assisted workflow
-- [Rules](/guide/rules/) — Explore all architecture checks
+- [Desktop quick start](/guide/getting-started): Build a Compose Desktop counter window with Host, Content, and Container
+- [Mobile quick start](/guide/getting-started-mobile): Build a counter screen for Android and iOS
+- [Building with AI agents](/guide/ai-agents): Wire the architecture rules into an AI-assisted workflow
+- [Rules](/guide/rules/): Explore all architecture checks

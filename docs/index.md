@@ -4,7 +4,7 @@ layout: home
 hero:
   name: PulsePlatform
   text: Build desktop and mobile apps with AI agents
-  tagline: Executable architecture rules and a Kotlin MVI library for Compose Multiplatform, designed to keep AI-generated code clean and consistent.
+  tagline: Executable architecture rules and a Kotlin MVI library for Compose Multiplatform that keep AI-generated code structurally consistent.
   actions:
     - theme: brand
       text: What is PulsePlatform?
@@ -34,5 +34,5 @@ features:
     details: Coordinate multi-pane desktop windows with PulseContainer, and keep mobile screens focused on a single ViewModel. Share domain and data modules without forcing identical UIs.
   - icon: 🛠️
     title: Powered by Compose Multiplatform
-    details: Write Kotlin and Compose across JVM desktop, Android, and iOS with unidirectional State, Action, and Event data flow.
+    details: Write Kotlin and Compose across JVM desktop, Android, and iOS, managing state through unidirectional State, Action, and Event data flow.
 ---

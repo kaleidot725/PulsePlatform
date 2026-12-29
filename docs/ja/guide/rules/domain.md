@@ -1,6 +1,6 @@
 # ドメインとデータ
 
-ドメインとデータのルールは、Repository がデータを公開する際の型と、UseCase を作成する基準を統一します。デスクトップ・モバイル共通で `assertPulseDomainConventions()` を実行します。
+ドメインとデータのルールは Repository がデータを公開する際の型と、UseCase を作成する基準を統一します。デスクトップ・モバイル共通で `assertPulseDomainConventions()` を実行します。
 
 ## Repository
 
@@ -30,4 +30,4 @@ UseCase は必須ではありません。ViewModel から直接 Repository を�
 
 ## 次のステップ
 
-- [モジュールと Koin](/ja/guide/rules/modules) — モジュール境界、パッケージ構成、DI の配置ルール
+- [モジュールと Koin](/ja/guide/rules/modules): モジュール境界、パッケージ構成、DI の配置ルール

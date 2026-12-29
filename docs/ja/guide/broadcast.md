@@ -1,6 +1,6 @@
 # Broadcast
 
-*デスクトップ専用。* Broadcast は、`PulseContainer` から登録済みのすべての `PulseViewModel` へ型付きメッセージを一斉配信する仕組みです。
+*デスクトップ専用。* Broadcast は `PulseContainer` から登録済みのすべての `PulseViewModel` へ型付きメッセージを一斉配信する仕組みです。
 
 ## Broadcast の定義
 

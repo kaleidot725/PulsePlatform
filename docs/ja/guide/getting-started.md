@@ -1,6 +1,6 @@
 # デスクトップのクイックスタート
 
-このガイドでは、Compose Desktop で Host・Content・Container を備えたカウンターウィンドウを作成し、アーキテクチャルールで検証する手順を説明します。Android / iOS 向けの手順は [モバイルのクイックスタート](/ja/guide/getting-started-mobile) を参照してください。
+このガイドでは Compose Desktop で Host・Content・Container を備えたカウンターウィンドウを作成し、アーキテクチャルールで検証する手順を説明します。Android / iOS 向けの手順は [モバイルのクイックスタート](/ja/guide/getting-started-mobile) を参照してください。
 
 ここではライフサイクル管理に `navigation-desktop` の `rememberPulseViewModel` と `rememberPulseContainer` を使用します。`mvi-desktop` 単体で手動管理したい場合は [ViewModel](/ja/guide/viewmodel#ライフサイクルを手動で管理する) を参照してください。
 
@@ -186,7 +186,7 @@ fun CounterContent(viewModel: CounterViewModel, modifier: Modifier = Modifier) {
 手順 4 では ViewModel と Container が `Window` にスコープされています。Navigation 3 のバックスタックエントリ単位にライフサイクルを紐づけるには、次の 2 点を行います。
 
 1. `NavDisplay` の `entryDecorators` に `rememberPulseNavEntryDecorators()` を渡し、エントリごとに `ViewModelStoreOwner` を用意する。
-2. `NavDisplay` の外側ではなく、`entry<Route.Counter>` ブロックの中で ViewModel と Container を生成する。
+2. `NavDisplay` の外側ではなく `entry<Route.Counter>` ブロックの中で ViewModel と Container を生成する。
 
 詳しい仕組みは [Navigation 3](/ja/guide/navigation3) を参照してください。
 
@@ -237,7 +237,7 @@ class PulsePlatformConventionTest {
 
 ## デモアプリの実行
 
-本リポジトリの `demo/` には、PulsePlatform の全ルールに準拠したマルチモジュール構成のデモアプリ（Pulse Grid）が含まれています。4 つのエリアが 1 つの Container を共有し、タップしたエリアから隣接エリアへ Broadcast で更新を伝播させます。
+本リポジトリの `demo/` には PulsePlatform の全ルールに準拠したマルチモジュール構成のデモアプリ（Pulse Grid）が含まれています。4 つのエリアが 1 つの Container を共有し、タップしたエリアから隣接エリアへ Broadcast で更新を伝播させます。
 
 ```bash
 ./gradlew :demo:app:run
@@ -245,8 +245,8 @@ class PulsePlatformConventionTest {
 
 ## 次のステップ
 
-- [UI の構成ルール](/ja/guide/rules/ui) — UI 規約の全チェック項目
-- [MVI](/ja/guide/mvi) — 単方向データフロー、Broadcast、Unicast、Refresh の仕組み
-- [ViewModel](/ja/guide/viewmodel) — ライフサイクルフックと手動終了処理
-- [Host と Container](/ja/guide/container) — 複数 ViewModel の連携パターン
-- [Navigation 3](/ja/guide/navigation3) — バックスタック単位のライフサイクル管理
+- [UI の構成ルール](/ja/guide/rules/ui): UI 規約の全チェック項目
+- [MVI](/ja/guide/mvi): 単方向データフロー、Broadcast、Unicast、Refresh の仕組み
+- [ViewModel](/ja/guide/viewmodel): ライフサイクルフックと手動終了処理
+- [Host と Container](/ja/guide/container): 複数 ViewModel の連携パターン
+- [Navigation 3](/ja/guide/navigation3): バックスタック単位のライフサイクル管理

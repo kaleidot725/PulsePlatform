@@ -130,6 +130,6 @@ class PulsePlatformConventionTest {
 
 ## Next steps
 
-- [Mobile screens](/guide/mobile) — ViewModel lifetimes and Navigation 3 integration on Android and iOS
-- [UI structure rules](/guide/rules/ui#mobile) — Full list of mobile UI conventions
-- [Building with AI agents](/guide/ai-agents) — Using the test suite in an AI agent workflow
+- [Mobile screens](/guide/mobile): ViewModel lifetimes and Navigation 3 integration on Android and iOS
+- [UI structure rules](/guide/rules/ui#mobile): Full list of mobile UI conventions
+- [Building with AI agents](/guide/ai-agents): Using the test suite in an AI agent workflow

@@ -2,9 +2,9 @@
 
 PulsePlatform organizes its public API into three packages:
 
-- `jp.kaleidot725.pulse.architecture` (`architecture`) — Konsist architecture assertions and queries
-- `jp.kaleidot725.pulse.mvi` (`mvi-desktop`, `mvi-mobile`) — MVI base classes, composables, and marker interfaces
-- `jp.kaleidot725.pulse.navigation` (`navigation-desktop`, `navigation-mobile`) — Optional Navigation 3 integration
+- `jp.kaleidot725.pulse.architecture` (`architecture`): Konsist architecture assertions and queries
+- `jp.kaleidot725.pulse.mvi` (`mvi-desktop`, `mvi-mobile`): MVI base classes, composables, and marker interfaces
+- `jp.kaleidot725.pulse.navigation` (`navigation-desktop`, `navigation-mobile`): Optional Navigation 3 integration
 
 ## Rules
 

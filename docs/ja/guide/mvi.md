@@ -1,6 +1,6 @@
 # MVI
 
-PulsePlatform はデスクトップ・モバイル共通で単方向データフローの MVI（Model-View-Intent）を採用しています。デスクトップではさらに `PulseContainer` による複数 ViewModel 連携（**Broadcast**・**Unicast**・**View Refresh**）を提供します。
+PulsePlatform はデスクトップ・モバイル共通で単方向データフローの MVI（Model-View-Intent）を採用しています。デスクトップではさらに `PulseContainer` による複数 ViewModel 連携（Broadcast・Unicast・View Refresh）を提供します。
 
 ## データフロー
 

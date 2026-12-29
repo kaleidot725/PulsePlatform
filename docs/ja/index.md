@@ -4,7 +4,7 @@ layout: home
 hero:
   name: PulsePlatform
   text: AI エージェントでデスクトップ・モバイルアプリを開発する
-  tagline: Compose Multiplatform 向けの実行可能なアーキテクチャルールと Kotlin MVI ライブラリ。AI が生成するコードの品質と一貫性を保ちます。
+  tagline: Compose Multiplatform 向けの実行可能なアーキテクチャルールと Kotlin MVI ライブラリ。AI エージェントが生成するコードの構造を一定に保ちます。
   actions:
     - theme: brand
       text: PulsePlatform とは
@@ -34,5 +34,5 @@ features:
     details: デスクトップは PulseContainer で複数ペインを連携させ、モバイルは 1 画面 1 ViewModel でシンプルに保ちます。domain や data は共有しつつ、UI はプラットフォームごとに最適化できます。
   - icon: 🛠️
     title: Compose Multiplatform ベース
-    details: JVM デスクトップ、Android、iOS のすべてを Kotlin と Compose で記述します。State・Action・Event による単方向データフローで状態管理を一貫させます。
+    details: JVM デスクトップ、Android、iOS のすべてを Kotlin と Compose で記述します。State・Action・Event による単方向データフローで状態を管理します。
 ---

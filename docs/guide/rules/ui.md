@@ -18,10 +18,10 @@ These rules apply identically to desktop and mobile:
 
 Desktop features are organized into four roles:
 
-- **Host (`…Host.kt`)** — Sits at the feature root alongside the Container. Creates ViewModels and the Container, wraps the layout in `PulseHost`, and arranges Contents.
-- **Content (`content/<name>/`)** — Binds a single `PulseViewModel` using `PulseContent`. Sits alongside its ViewModel and Contracts file.
-- **Section (`section/`)** — Pure composable that renders a screen region from state and callbacks.
-- **Component (`component/`)** — Pure, reusable UI building block (or pure feature helper).
+- Host (`…Host.kt`): Sits at the feature root alongside the Container. Creates ViewModels and the Container, wraps the layout in `PulseHost`, and arranges Contents.
+- Content (`content/<name>/`): Binds a single `PulseViewModel` using `PulseContent`. Sits alongside its ViewModel and Contracts file.
+- Section (`section/`): Pure composable that renders a screen region from state and callbacks.
+- Component (`component/`): Pure, reusable UI building block or pure feature helper.
 
 Package names determine each file's role. The feature root is the package containing `content`. Only `content`, `section`, and `component` are allowed as subpackages under a feature root. Composables that return a value (such as a `stringResource` helper) are not treated as UI views and do not require previews.
 
@@ -87,5 +87,5 @@ Every public composable under `section` or `component` must have at least one `@
 
 ## Next steps
 
-- [Domain and data](/guide/rules/domain) — Repository and use case conventions
-- [Rules API](/api/rules) — Full signatures for all assertions and queries
+- [Domain and data](/guide/rules/domain): Repository and use case conventions
+- [Rules API](/api/rules): Full signatures for all assertions and queries

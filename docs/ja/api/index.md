@@ -2,9 +2,9 @@
 
 PulsePlatform の公開 API は役割ごとに 3 つのパッケージに分かれています。
 
-- `jp.kaleidot725.pulse.architecture`（`architecture`）— Konsist ベースのアーキテクチャアサーションとクエリ
-- `jp.kaleidot725.pulse.mvi`（`mvi-desktop` / `mvi-mobile`）— MVI の基底クラス、Composable、マーカーインターフェース
-- `jp.kaleidot725.pulse.navigation`（`navigation-desktop` / `navigation-mobile`）— オプションの Navigation 3 連携
+- `jp.kaleidot725.pulse.architecture`（`architecture`）: Konsist ベースのアーキテクチャアサーションとクエリ
+- `jp.kaleidot725.pulse.mvi`（`mvi-desktop` / `mvi-mobile`）: MVI の基底クラス、Composable、マーカーインターフェース
+- `jp.kaleidot725.pulse.navigation`（`navigation-desktop` / `navigation-mobile`）: オプションの Navigation 3 連携
 
 ## ルール
 

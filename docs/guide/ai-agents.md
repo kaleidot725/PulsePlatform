@@ -4,7 +4,7 @@ AI agents rely on fast feedback loops. Instead of hoping an agent remembers arch
 
 ## How the loop works
 
-When an agent implements a feature, it runs the test suite. Any architectural violation fails a test, identifies the offending file or declaration, and states how to fix it. The agent resolves the failure the same way it fixes a compiler error, so reviewers receive code that already conforms to the project's structure.
+When an agent implements a feature, it runs the test suite. Any architectural violation fails a test with the offending file and fix instructions, so the agent resolves it like a compiler error and reviewers receive compliant code.
 
 ```mermaid
 flowchart LR
@@ -58,7 +58,7 @@ Invalid files:
 
 ## Tips
 
-- **Add the test early.** Empty projects pass, so every feature from the very first screen is validated automatically.
-- **Keep it in the default test task.** Agents routinely run `./gradlew test` (or `./gradlew testDebugUnitTest`); rules hidden in a custom Gradle task are easily missed.
-- **Opt out cleanly if needed.** Every individual assertion is public, so if a rule does not fit your project, call only the assertions you want (see [Choosing the rules](/guide/rules/#choosing-the-rules)).
-- **Start from library primitives.** Pointing agents at `PulseContent` and pure sections/components naturally guides them toward the expected structure.
+- Add the test early: Empty projects pass, so every feature from the very first screen is validated automatically.
+- Keep it in the default test task: Running the test in `./gradlew test` (or `./gradlew testDebugUnitTest`) ensures agents execute it without missing it.
+- Opt out cleanly if needed: Every individual assertion is public, so if a rule does not fit your project, call only the assertions you want (see [Choosing the rules](/guide/rules/#choosing-the-rules)).
+- Start from library primitives: Pointing agents at `PulseContent` and pure sections/components naturally guides them toward the expected structure.

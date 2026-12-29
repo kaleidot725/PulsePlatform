@@ -1,6 +1,6 @@
 # Unicast
 
-*デスクトップ専用。* Unicast は、子の `PulseViewModel` から親の `PulseContainer` へ型付きメッセージを送信する仕組みです。
+*デスクトップ専用。* Unicast は子の `PulseViewModel` から親の `PulseContainer` へ型付きメッセージを送信する仕組みです。
 
 子 ViewModel がローカルなユーザー操作を処理したあと、その結果を兄弟 ViewModel に展開したり画面をリフレッシュしたりするなど、親 Container 側で後続の連携を行いたいときに使います。
 
@@ -55,7 +55,7 @@ override fun onAction(uiAction: CounterAction) {
 
 ## Unicast の受信
 
-Container で `onReceived()` をオーバーライドします。次の例では、受け取った Unicast を `broadcast()` で全 ViewModel に配信しています。
+Container で `onReceived()` をオーバーライドします。次の例では受け取った Unicast を `broadcast()` で全 ViewModel に配信しています。
 
 ```kotlin
 override fun onReceived(unicast: CounterUnicast) {
